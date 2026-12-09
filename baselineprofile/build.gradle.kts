@@ -22,7 +22,7 @@ android {
   }
 
   flavorDimensions += "distribution"
-  productFlavors { register("play") { dimension = "distribution" } }
+  productFlavors { register("foss") { dimension = "distribution" } }
 
   compileOptions {
     val bytecode = JavaVersion.toVersion(libs.versions.jvm.bytecode.get())

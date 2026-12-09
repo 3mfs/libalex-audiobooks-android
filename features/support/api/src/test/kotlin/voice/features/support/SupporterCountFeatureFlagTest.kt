@@ -25,8 +25,8 @@ class SupporterCountFeatureFlagTest {
   }
 
   @Test
-  fun `the foss build shows the count of the release`() {
-    assertEquals(expected = 200, actual = count(AppVariant.Foss))
+  fun `the foss build hides the supporter count`() {
+    assertEquals(expected = 0, actual = count(AppVariant.Foss))
   }
 
   @Test

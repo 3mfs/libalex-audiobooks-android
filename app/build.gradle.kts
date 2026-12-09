@@ -1,6 +1,5 @@
 @file:Suppress("UnstableApiUsage")
 
-import com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -10,16 +9,7 @@ import java.util.Properties
 plugins {
   id("voice.app")
   id("voice.compose")
-  alias(libs.plugins.crashlytics) apply false
-  alias(libs.plugins.googleServices) apply false
   alias(libs.plugins.baselineProfile)
-}
-
-val playGoogleServicesJson = layout.projectDirectory.file("src/play/google-services.json")
-
-if (playGoogleServicesJson.asFile.canRead()) {
-  pluginManager.apply(libs.plugins.googleServices.get().pluginId)
-  pluginManager.apply(libs.plugins.crashlytics.get().pluginId)
 }
 
 // Must match the minute codes in scripts/determine_release_tag.ts. It rounds up to the end
@@ -45,7 +35,7 @@ android {
   }
 
   defaultConfig {
-    applicationId = "de.ph1b.audiobook"
+    applicationId = "com.moxapps.libalex"
     versionName = providers.gradleProperty("voice.versionName").orNull ?: "1.0.0"
     // F-Droid replaces the next line with sed, keep it on one line.
     versionCode =
@@ -56,14 +46,6 @@ android {
   flavorDimensions += distributionFlavor
   productFlavors {
     register("foss") {
-      dimension = distributionFlavor
-      pluginManager.withPlugin(libs.plugins.crashlytics.get().pluginId) {
-        extensions.configure<CrashlyticsExtension>("firebaseCrashlytics") {
-          mappingFileUploadEnabled = false
-        }
-      }
-    }
-    register("play") {
       dimension = distributionFlavor
     }
   }
@@ -127,43 +109,6 @@ android {
   }
 }
 
-val validatePlayGoogleServices =
-  tasks.register("validatePlayGoogleServices") {
-    val playGoogleServicesJsonPath = playGoogleServicesJson.asFile.absolutePath
-
-    doLast {
-      check(File(playGoogleServicesJsonPath).canRead()) {
-        "app/src/play/google-services.json is required for Play builds. " +
-          "Use the foss variant to build without Firebase."
-      }
-    }
-  }
-
-tasks
-  .matching {
-    it.name in
-      setOf(
-        "prePlayDebugBuild",
-        "prePlayReleaseBuild",
-        "prePlayNonMinifiedReleaseBuild",
-        "prePlayBenchmarkReleaseBuild",
-      )
-  }
-  .configureEach {
-    dependsOn(validatePlayGoogleServices)
-  }
-
-tasks
-  .matching {
-    val isPlayTask = it.name.contains("Play")
-    !isPlayTask &&
-      (it.name.startsWith("process") && it.name.endsWith("GoogleServices") ||
-        it.name.startsWith("injectCrashlytics"))
-  }
-  .configureEach {
-    enabled = false
-  }
-
 // LocaleConfigTest reads these files from disk, so a change to them must rerun the tests.
 tasks.withType<Test>().configureEach {
   inputs
@@ -217,20 +162,13 @@ dependencies {
 
   implementation(libs.profileInstaller)
 
-  add("playImplementation", libs.firebase.crashlytics)
-  add("playImplementation", libs.firebase.analytics)
-  add("playImplementation", projects.core.logging.crashlytics)
-  add("playImplementation", projects.features.review.play)
-  add("playImplementation", projects.features.support.play)
   add("fossImplementation", projects.features.review.noop)
   add("fossImplementation", projects.features.support.foss)
 
   implementation(projects.core.remoteconfig.api)
-  add("playImplementation", projects.core.remoteconfig.firebase)
   add("fossImplementation", projects.core.remoteconfig.noop)
 
   implementation(projects.core.analytics.api)
-  add("playImplementation", projects.core.analytics.firebase)
   add("fossImplementation", projects.core.analytics.noop)
 
   debugImplementation(projects.core.logging.debug)
@@ -256,5 +194,5 @@ fun mainCheckoutDir(rootDir: File): File {
 baselineProfile {
   // F-Droid can't run an emulator, so the profile is checked in and every build uses it.
   mergeIntoMain = true
-  variants { register("play") { from(project(":baselineprofile")) } }
+  variants { register("foss") { from(project(":baselineprofile")) } }
 }

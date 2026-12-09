@@ -48,6 +48,7 @@ internal fun KoFiContent(onKoFiClick: () -> Unit) {
     Button(
       modifier = Modifier.fillMaxWidth().heightIn(size),
       onClick = onKoFiClick,
+      enabled = false,
       contentPadding = ButtonDefaults.contentPaddingFor(size, hasStartIcon = true),
       shapes = ButtonDefaults.shapesFor(size),
     ) {
@@ -58,13 +59,13 @@ internal fun KoFiContent(onKoFiClick: () -> Unit) {
       )
       Spacer(Modifier.size(ButtonDefaults.iconSpacingFor(size)))
       Text(
-        text = stringResource(StringsR.string.support_action_donate_kofi),
+        text = stringResource(StringsR.string.support_coming_soon),
         style = ButtonDefaults.textStyleFor(size),
       )
     }
     Text(
       modifier = Modifier.fillMaxWidth(),
-      text = stringResource(StringsR.string.support_kofi_hint),
+      text = stringResource(StringsR.string.support_coming_soon_hint),
       style = MaterialTheme.typography.bodySmall,
       color = MaterialTheme.colorScheme.onSurfaceVariant,
       textAlign = TextAlign.Center,

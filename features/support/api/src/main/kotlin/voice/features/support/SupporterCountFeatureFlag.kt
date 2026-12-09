@@ -25,7 +25,7 @@ class SupporterCountFeatureFlag(flag: FeatureFlag<Long>) : FeatureFlag<Long> by 
         "How many listeners have supported Voice, rounded down. Shown on the support sheet. Hidden when 0.",
       defaultValue =
         when (appInfoProvider.variant) {
-          AppVariant.Foss -> 200
+          AppVariant.Foss -> 0
           AppVariant.Play -> 0
         },
     ),

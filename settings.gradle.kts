@@ -2,7 +2,7 @@
 
 import org.gradle.api.internal.FeaturePreviews
 
-rootProject.name = "voice"
+rootProject.name = "libalex"
 
 FeaturePreviews.Feature.entries.forEach { feature ->
   val enable =

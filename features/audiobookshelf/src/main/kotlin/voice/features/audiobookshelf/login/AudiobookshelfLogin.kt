@@ -17,6 +17,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -24,6 +25,7 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -109,6 +111,8 @@ private fun AudiobookshelfLogin(
     onUsernameChange = viewModel::onUsernameChange,
     onPasswordChange = viewModel::onPasswordChange,
     onLogin = viewModel::onLogin,
+    onInsecureLoginConfirm = viewModel::onInsecureLoginConfirm,
+    onInsecureLoginCancel = viewModel::onInsecureLoginCancel,
     onLibraryToggle = viewModel::onLibraryToggle,
     onConnect = viewModel::onConnect,
     onRetryLibraries = viewModel::onRetryLibraries,
@@ -125,10 +129,29 @@ private fun AudiobookshelfLogin(
   onUsernameChange: (String) -> Unit,
   onPasswordChange: (String) -> Unit,
   onLogin: () -> Unit,
+  onInsecureLoginConfirm: () -> Unit,
+  onInsecureLoginCancel: () -> Unit,
   onLibraryToggle: (String) -> Unit,
   onConnect: () -> Unit,
   onRetryLibraries: () -> Unit,
 ) {
+  if (state is AudiobookshelfLoginViewState.Credentials && state.showInsecureWarning) {
+    AlertDialog(
+      onDismissRequest = onInsecureLoginCancel,
+      title = { Text(stringResource(StringsR.string.audiobookshelf_login_insecure_title)) },
+      text = { Text(stringResource(StringsR.string.audiobookshelf_login_insecure_message)) },
+      confirmButton = {
+        TextButton(onClick = onInsecureLoginConfirm) {
+          Text(stringResource(StringsR.string.audiobookshelf_login_insecure_continue))
+        }
+      },
+      dismissButton = {
+        TextButton(onClick = onInsecureLoginCancel) {
+          Text(stringResource(StringsR.string.common_dialog_cancel))
+        }
+      },
+    )
+  }
   val step =
     when (origin) {
       Origin.Default -> null
@@ -464,6 +487,8 @@ private fun AddressPreview() {
       onUsernameChange = {},
       onPasswordChange = {},
       onLogin = {},
+      onInsecureLoginConfirm = {},
+      onInsecureLoginCancel = {},
       onLibraryToggle = {},
       onConnect = {},
       onRetryLibraries = {},
@@ -493,6 +518,8 @@ private fun LibrariesPreview() {
       onUsernameChange = {},
       onPasswordChange = {},
       onLogin = {},
+      onInsecureLoginConfirm = {},
+      onInsecureLoginCancel = {},
       onLibraryToggle = {},
       onConnect = {},
       onRetryLibraries = {},

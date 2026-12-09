@@ -100,6 +100,26 @@ class AudiobookshelfLoginViewModel(
     val current = state as? AudiobookshelfLoginViewState.Credentials ?: return
     val server = server ?: return
     if (current.busy || current.username.isBlank()) return
+    if (server.url.startsWith("http://", ignoreCase = true)) {
+      state = current.copy(showInsecureWarning = true)
+      return
+    }
+    signIn(current, server)
+  }
+
+  internal fun onInsecureLoginCancel() {
+    val current = state as? AudiobookshelfLoginViewState.Credentials ?: return
+    state = current.copy(showInsecureWarning = false)
+  }
+
+  internal fun onInsecureLoginConfirm() {
+    val current = state as? AudiobookshelfLoginViewState.Credentials ?: return
+    val server = server ?: return
+    if (!current.showInsecureWarning || current.busy || current.username.isBlank()) return
+    signIn(current.copy(showInsecureWarning = false), server)
+  }
+
+  private fun signIn(current: AudiobookshelfLoginViewState.Credentials, server: AudiobookshelfServer) {
     state = current.copy(busy = true, error = null)
     request = scope.launch {
       when (val result = serverLogin.login(server, current.username, current.password)) {

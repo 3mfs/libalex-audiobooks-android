@@ -15,6 +15,7 @@ internal sealed interface AudiobookshelfLoginViewState {
     val username: String = "",
     val password: String = "",
     val passwordLogin: Boolean = true,
+    val showInsecureWarning: Boolean = false,
     val busy: Boolean = false,
     val error: CredentialsError? = null,
   ) : AudiobookshelfLoginViewState
