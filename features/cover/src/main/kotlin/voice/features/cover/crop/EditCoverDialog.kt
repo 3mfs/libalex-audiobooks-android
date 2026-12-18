@@ -3,6 +3,7 @@
 package voice.features.cover.crop
 
 import android.net.Uri
+import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -45,10 +46,15 @@ import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.IntoSet
 import dev.zacsweers.metro.Provides
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import voice.core.audiobookshelf.ServerEdit
+import voice.core.audiobookshelf.ServerLibrary
 import voice.core.common.rootGraphAs
 import voice.core.data.BookId
+import voice.core.data.isRemote
 import voice.core.scanner.CoverSaver
 import voice.core.strings.R as StringsR
 import voice.core.ui.R as UiR
@@ -60,6 +66,7 @@ import voice.navigation.Navigator
 @ContributesTo(AppScope::class)
 interface EditCoverComponent {
   val coverSaver: CoverSaver
+  val serverLibrary: ServerLibrary
 }
 
 @BindingContainer
@@ -87,6 +94,7 @@ fun EditCoverDialog(
   val scope = rememberCoroutineScope()
   var crop: Rect? by remember { mutableStateOf(null) }
   var saving by remember { mutableStateOf(false) }
+  var saveError by remember { mutableStateOf<ServerEdit?>(null) }
   val colors = MaterialTheme.colorScheme
   Surface(
     modifier = modifier,
@@ -121,6 +129,12 @@ fun EditCoverDialog(
         // shrinks to leave room for the buttons on short screens
         modifier = Modifier.weight(1F, fill = false).heightIn(max = 420.dp),
       )
+      if (saveError != null) {
+        Text(
+          text = stringResource(if (saveError == ServerEdit.NotAllowed) StringsR.string.book_edit_server_not_allowed else StringsR.string.book_edit_server_failed),
+          color = MaterialTheme.colorScheme.error,
+        )
+      }
       Spacer(Modifier.size(24.dp))
       Row(verticalAlignment = Alignment.CenterVertically) {
         Spacer(Modifier.weight(1F))
@@ -135,6 +149,7 @@ fun EditCoverDialog(
           onClick = {
             val selected = crop ?: return@Button
             saving = true
+            saveError = null
             scope.launch {
               val bitmap =
                 context.imageLoader
@@ -148,13 +163,32 @@ fun EditCoverDialog(
                   )
                   .image
                   ?.toBitmap()
-              if (bitmap != null) {
+              if (bitmap != null && bookId.isRemote) {
+                val bytes = withContext(Dispatchers.IO) {
+                  ByteArrayOutputStream().use { output ->
+                    bitmap.compress(Bitmap.CompressFormat.JPEG, 90, output)
+                    output.toByteArray()
+                  }
+                }
+                val server = rootGraphAs<EditCoverComponent>().serverLibrary
+                val result = server.uploadCover(bookId, bytes)
+                if (result == ServerEdit.Saved) {
+                  server.sync(force = true)
+                  onDismiss()
+                } else {
+                  saveError = result
+                  saving = false
+                }
+              } else if (bitmap != null) {
                 // leaving the dialog mid-save would leave the book pointing at a deleted cover
                 withContext(NonCancellable) {
                   rootGraphAs<EditCoverComponent>().coverSaver.save(bookId, bitmap)
                 }
+                onDismiss()
+              } else {
+                saveError = ServerEdit.Failed
+                saving = false
               }
-              onDismiss()
             }
           },
           enabled = crop != null && !saving,

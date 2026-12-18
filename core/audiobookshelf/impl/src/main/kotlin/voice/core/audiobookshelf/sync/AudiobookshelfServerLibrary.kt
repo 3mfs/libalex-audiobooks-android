@@ -12,6 +12,7 @@ import voice.core.audiobookshelf.PickedLibrary
 import voice.core.audiobookshelf.ServerBookEdit
 import voice.core.audiobookshelf.ServerEdit
 import voice.core.audiobookshelf.ServerLibrary
+import voice.core.audiobookshelf.ServerMetadata
 import voice.core.audiobookshelf.ServerReachability
 import voice.core.audiobookshelf.account.AccountStore
 import voice.core.audiobookshelf.download.AudiobookshelfDownloads
@@ -67,4 +68,10 @@ internal constructor(
     bookId: BookId,
     edit: ServerBookEdit,
   ): ServerEdit = serverBookUpdate.update(bookId, edit)
+
+  override suspend fun uploadCover(bookId: BookId, jpeg: ByteArray): ServerEdit =
+    serverBookUpdate.uploadCover(bookId, jpeg)
+
+  override suspend fun searchMetadata(title: String, author: String, provider: String): List<ServerMetadata>? =
+    serverBookUpdate.searchMetadata(title, author, provider)
 }

@@ -27,6 +27,10 @@ interface ServerLibrary {
     bookId: BookId,
     edit: ServerBookEdit,
   ): ServerEdit
+
+  suspend fun uploadCover(bookId: BookId, jpeg: ByteArray): ServerEdit
+
+  suspend fun searchMetadata(title: String, author: String, provider: String): List<ServerMetadata>?
 }
 
 data class PickedLibrary(
@@ -51,6 +55,24 @@ data class ServerBookEdit(
    */
   val series: String? = null,
   val part: String? = null,
+  val metadata: ServerMetadata? = null,
+)
+
+data class ServerMetadata(
+  val title: String = "",
+  val author: String = "",
+  val narrator: String? = null,
+  val subtitle: String? = null,
+  val description: String? = null,
+  val publisher: String? = null,
+  val publishedYear: String? = null,
+  val genres: List<String>? = null,
+  val isbn: String? = null,
+  val asin: String? = null,
+  val language: String? = null,
+  val series: String? = null,
+  val part: String? = null,
+  val cover: String? = null,
 )
 
 enum class ServerEdit {

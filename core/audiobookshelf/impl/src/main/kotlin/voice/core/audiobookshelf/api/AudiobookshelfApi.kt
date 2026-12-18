@@ -1,6 +1,7 @@
 package voice.core.audiobookshelf.api
 
 import kotlinx.serialization.json.JsonObject
+import okhttp3.MultipartBody
 import retrofit2.Call
 import retrofit2.Response
 import retrofit2.http.Body
@@ -10,10 +11,19 @@ import retrofit2.http.Header
 import retrofit2.http.Headers
 import retrofit2.http.PATCH
 import retrofit2.http.POST
+import retrofit2.http.Multipart
+import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
 
 internal interface AudiobookshelfApi {
+
+  @GET("api/search/books")
+  suspend fun searchBooks(@Query("title") title: String, @Query("author") author: String?, @Query("provider") provider: String): List<JsonObject>
+
+  @Multipart
+  @POST("api/items/{itemId}/cover")
+  suspend fun uploadCover(@Path("itemId") itemId: String, @Part cover: MultipartBody.Part): Response<CoverUploadResponse>
 
   @GET("status") suspend fun status(): Response<StatusResponse>
 

@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.launch
 import voice.core.audiobookshelf.ServerEdit
+import voice.core.audiobookshelf.ServerMetadata
 import voice.core.data.BookId
 import voice.core.strings.R as StringsR
 import voice.core.ui.R as UiR
@@ -87,9 +88,15 @@ internal fun EditBookSheet(
   onAuthorChange: (String) -> Unit,
   onSeriesChange: (String) -> Unit,
   onPartChange: (String) -> Unit,
+  onSearchMetadata: (String, String, String) -> Unit,
+  onSelectMetadata: (ServerMetadata) -> Unit,
   onConfirm: () -> Unit,
   onDismiss: () -> Unit,
 ) {
+  var showMetadataSearch by remember { mutableStateOf(false) }
+  if (showMetadataSearch) {
+    MetadataSearchDialog(viewState, onSearchMetadata, { result -> onSelectMetadata(result); showMetadataSearch = false }, { showMetadataSearch = false })
+  }
   val sheetState =
     rememberBottomSheetState(
       initialValue = Hidden,
@@ -132,6 +139,7 @@ internal fun EditBookSheet(
       onAuthorChange = onAuthorChange,
       onSeriesChange = onSeriesChange,
       onPartChange = onPartChange,
+      onSearchMetadata = { showMetadataSearch = true },
       // the sheet of a server book stays until the server took the edit
       onSave = {
         if (!viewState.remote) {
@@ -153,6 +161,7 @@ private fun EditBookContent(
   onAuthorChange: (String) -> Unit,
   onSeriesChange: (String) -> Unit,
   onPartChange: (String) -> Unit,
+  onSearchMetadata: () -> Unit,
   onSave: () -> Unit,
   onCancel: () -> Unit,
 ) {
@@ -170,6 +179,14 @@ private fun EditBookContent(
   }
   var part by remember {
     mutableStateOf(TextFieldValue(viewState.part, selection = TextRange(viewState.part.length)))
+  }
+  LaunchedEffect(viewState.selectedMetadata) {
+    if (viewState.selectedMetadata != null) {
+      title = TextFieldValue(viewState.title)
+      author = TextFieldValue(viewState.author)
+      series = TextFieldValue(viewState.series)
+      part = TextFieldValue(viewState.part)
+    }
   }
   val onDone =
     KeyboardActions(
@@ -215,6 +232,14 @@ private fun EditBookContent(
       )
     }
     Spacer(Modifier.height(28.dp))
+    if (viewState.remote) {
+      TextButton(onClick = onSearchMetadata, enabled = !readOnly) {
+        Text(stringResource(StringsR.string.book_metadata_search))
+      }
+      if (viewState.selectedMetadata != null) {
+        Text(stringResource(StringsR.string.book_metadata_selected), style = MaterialTheme.typography.bodySmall)
+      }
+    }
     OutlinedTextField(
       value = title,
       onValueChange = {
@@ -426,6 +451,7 @@ private fun EditBookPreview() {
         onAuthorChange = {},
         onSeriesChange = {},
         onPartChange = {},
+        onSearchMetadata = {},
         onSave = {},
         onCancel = {},
       )
@@ -454,6 +480,7 @@ private fun EditServerBookPreview() {
         onAuthorChange = {},
         onSeriesChange = {},
         onPartChange = {},
+        onSearchMetadata = {},
         onSave = {},
         onCancel = {},
       )

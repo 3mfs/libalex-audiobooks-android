@@ -4,9 +4,17 @@ import dev.zacsweers.metro.Inject
 import java.io.IOException
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import retrofit2.HttpException
 import voice.core.audiobookshelf.ServerBookEdit
 import voice.core.audiobookshelf.ServerEdit
+import voice.core.audiobookshelf.ServerMetadata
 import voice.core.audiobookshelf.account.AccountStore
 import voice.core.audiobookshelf.api.AbsAuthor
 import voice.core.audiobookshelf.api.AbsSeries
@@ -26,6 +34,42 @@ internal class ServerBookUpdate(
   private val accountStore: AccountStore,
   private val bookRepository: BookRepository,
 ) {
+
+  suspend fun searchMetadata(title: String, author: String, provider: String): List<ServerMetadata>? {
+    val account = accountStore.data.first()?.takeUnless { it.needsLogin } ?: return null
+    return try {
+      http.authenticatedApi(account.serverUrl).searchBooks(title, author.ifBlank { null }, provider).map { item ->
+        fun text(key: String) = item[key]?.let { runCatching { it.jsonPrimitive.contentOrNull }.getOrNull() }?.takeIf { it.isNotBlank() }
+        val series = item["series"]?.let { runCatching { it.jsonArray.firstOrNull()?.jsonObject }.getOrNull() }
+        ServerMetadata(
+          title = text("title").orEmpty(), author = text("author").orEmpty(), narrator = text("narrator"),
+          subtitle = text("subtitle"), description = text("description"), publisher = text("publisher"),
+          publishedYear = text("publishedYear"), isbn = text("isbn"), asin = text("asin"), language = text("language"),
+          genres = item["genres"]?.let { runCatching { it.jsonArray.mapNotNull { value -> value.jsonPrimitive.contentOrNull?.takeIf(String::isNotBlank) }.takeIf { it.isNotEmpty() } }.getOrNull() },
+          series = series?.get("series")?.jsonPrimitive?.contentOrNull,
+          part = series?.get("sequence")?.jsonPrimitive?.contentOrNull, cover = text("cover"),
+        )
+      }
+    } catch (_: IOException) { null } catch (_: HttpException) { null } catch (_: SerializationException) { null }
+  }
+
+  suspend fun uploadCover(bookId: BookId, jpeg: ByteArray): ServerEdit {
+    val itemId = bookId.itemId ?: return ServerEdit.Failed
+    val account = accountStore.data.first()?.takeUnless { it.needsLogin } ?: return ServerEdit.Failed
+    return try {
+      val body = MultipartBody.Part.createFormData("cover", "cover.jpg", jpeg.toRequestBody("image/jpeg".toMediaType()))
+      val response = http.authenticatedApi(account.serverUrl).uploadCover(itemId, body)
+      when {
+        response.isSuccessful && response.body()?.success == true -> ServerEdit.Saved
+        response.code() == 403 -> ServerEdit.NotAllowed
+        else -> ServerEdit.Failed
+      }
+    } catch (_: IOException) {
+      ServerEdit.Unreachable
+    } catch (_: SerializationException) {
+      ServerEdit.Failed
+    }
+  }
 
   suspend fun update(
     bookId: BookId,
@@ -47,7 +91,13 @@ internal class ServerBookUpdate(
       val response =
         api.updateMedia(
           itemId,
-          MediaUpdate(MetadataUpdate(title, authors?.map(::AbsAuthor), series)),
+          MediaUpdate(MetadataUpdate(
+            title = title, authors = authors?.map(::AbsAuthor), series = series,
+            narrators = edit.metadata?.narrator?.let { listOf(it) }, subtitle = edit.metadata?.subtitle,
+            description = edit.metadata?.description, publisher = edit.metadata?.publisher,
+            publishedYear = edit.metadata?.publishedYear, genres = edit.metadata?.genres,
+            isbn = edit.metadata?.isbn, asin = edit.metadata?.asin, language = edit.metadata?.language,
+          )),
         )
       when {
         response.isSuccessful -> {
@@ -56,6 +106,8 @@ internal class ServerBookUpdate(
             if (title != null) metadata = metadata.copy(name = title)
             if (authors != null)
               metadata = metadata.copy(author = authors.joinToString().ifEmpty { null })
+            edit.metadata?.narrator?.let { metadata = metadata.copy(narrator = it) }
+            edit.metadata?.genres?.let { metadata = metadata.copy(genre = it.joinToString(", ")) }
             if (series != null) {
               val first = series.firstOrNull()
               metadata = metadata.copy(series = first?.name, part = first?.sequence)

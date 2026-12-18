@@ -45,6 +45,28 @@ class ServerBookUpdateTest {
       )
   }
 
+  @Test
+  fun `cover is uploaded to the server`() = runTest {
+    server.enqueue(MockResponse.Builder().code(200).body("""{"success":true}""").build())
+    val result = bookUpdate(MemoryBookRepository()).uploadCover(bookId, byteArrayOf(1, 2, 3))
+    assertEquals(ServerEdit.Saved, result)
+    val request = server.takeRequest(1, TimeUnit.SECONDS)!!
+    assertEquals("POST", request.method)
+    assertEquals("/api/items/item/cover", request.url.encodedPath)
+    assertEquals(true, request.body!!.utf8().contains("name=\"cover\""))
+  }
+
+  @Test
+  fun `metadata search uses server and returns book details`() = runTest {
+    server.enqueue(MockResponse.Builder().code(200).body("""[{"title":"Book","author":"Author","narrator":"Narrator","publishedYear":2024}]""").build())
+    val result = bookUpdate(MemoryBookRepository()).searchMetadata("Book", "Author", "audible")!!
+    assertEquals("Narrator", result.single().narrator)
+    assertEquals("2024", result.single().publishedYear)
+    val request = server.takeRequest(1, TimeUnit.SECONDS)!!
+    assertEquals("/api/search/books", request.url.encodedPath)
+    assertEquals("audible", request.url.queryParameter("provider"))
+  }
+
   @After
   fun tearDown() {
     server.close()

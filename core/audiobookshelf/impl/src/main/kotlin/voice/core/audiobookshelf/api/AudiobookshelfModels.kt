@@ -2,6 +2,8 @@ package voice.core.audiobookshelf.api
 
 import kotlinx.serialization.Serializable
 
+@Serializable internal data class CoverUploadResponse(val success: Boolean = false)
+
 @Serializable
 internal data class StatusResponse(
   val app: String? = null,
@@ -94,6 +96,15 @@ internal data class MetadataUpdate(
   val title: String? = null,
   val authors: List<AbsAuthor>? = null,
   val series: List<AbsSeries>? = null,
+  val narrators: List<String>? = null,
+  val subtitle: String? = null,
+  val description: String? = null,
+  val publisher: String? = null,
+  val publishedYear: String? = null,
+  val genres: List<String>? = null,
+  val isbn: String? = null,
+  val asin: String? = null,
+  val language: String? = null,
 )
 
 @Serializable internal data class AbsAuthor(val name: String)

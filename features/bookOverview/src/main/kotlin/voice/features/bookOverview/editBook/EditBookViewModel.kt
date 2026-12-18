@@ -9,6 +9,7 @@ import kotlinx.coroutines.launch
 import voice.core.audiobookshelf.ServerBookEdit
 import voice.core.audiobookshelf.ServerEdit
 import voice.core.audiobookshelf.ServerLibrary
+import voice.core.audiobookshelf.ServerMetadata
 import voice.core.data.BookId
 import voice.core.data.repo.BookRepository
 import voice.features.bookOverview.bottomSheet.BottomSheetItem
@@ -68,6 +69,29 @@ class EditBookViewModel(
     _state.value = _state.value?.copy(part = part)
   }
 
+  internal fun searchMetadata(title: String, author: String, provider: String) {
+    val current = _state.value ?: return
+    if (current.searchingMetadata || title.isBlank()) return
+    _state.value = current.copy(searchingMetadata = true, metadataSearchFailed = false, metadataResults = null)
+    scope.launch {
+      val results = serverLibrary.searchMetadata(title, author, provider)
+      if (_state.value?.bookId == current.bookId) {
+        _state.value = _state.value?.copy(searchingMetadata = false, metadataResults = results, metadataSearchFailed = results == null)
+      }
+    }
+  }
+
+  internal fun selectMetadata(metadata: ServerMetadata) {
+    _state.value = _state.value?.copy(
+      title = metadata.title.ifBlank { _state.value?.title.orEmpty() },
+      author = metadata.author.ifBlank { _state.value?.author.orEmpty() },
+      series = metadata.series ?: _state.value?.series.orEmpty(),
+      part = metadata.part ?: _state.value?.part.orEmpty(),
+      selectedMetadata = metadata,
+      metadataResults = null,
+    )
+  }
+
   internal fun onConfirm() {
     val state = _state.value ?: return
     check(state.confirmButtonEnabled)
@@ -102,6 +126,7 @@ class EditBookViewModel(
         author = state.author.takeIf { it != state.initialAuthor },
         series = state.series.takeIf { seriesChanged },
         part = state.part.takeIf { seriesChanged },
+        metadata = state.selectedMetadata,
       )
     if (edit == ServerBookEdit()) {
       _state.value = state.copy(serverResult = ServerEdit.Saved)
@@ -110,6 +135,7 @@ class EditBookViewModel(
     _state.value = state.copy(saving = true, serverResult = null)
     scope.launch {
       val result = serverLibrary.updateBook(state.bookId, edit)
+      if (result == ServerEdit.Saved) serverLibrary.sync(force = true)
       _state.value = _state.value?.copy(saving = false, serverResult = result)
     }
   }

@@ -3,7 +3,6 @@ package voice.features.bookOverview.internetCover
 import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.SingleIn
 import voice.core.data.BookId
-import voice.core.data.isRemote
 import voice.features.bookOverview.bottomSheet.BottomSheetItem
 import voice.features.bookOverview.bottomSheet.BottomSheetItemViewModel
 import voice.features.bookOverview.di.BookActionsScope
@@ -15,8 +14,6 @@ import voice.navigation.Navigator
 class InternetCoverViewModel(private val navigator: Navigator) : BottomSheetItemViewModel {
 
   override suspend fun items(bookId: BookId): List<BottomSheetItem> {
-    // server books show the cover from the server
-    if (bookId.isRemote) return emptyList()
     return listOf(BottomSheetItem.InternetCover)
   }
 
