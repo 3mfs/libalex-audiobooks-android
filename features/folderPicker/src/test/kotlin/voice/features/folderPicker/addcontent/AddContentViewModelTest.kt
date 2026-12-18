@@ -82,6 +82,7 @@ class AddContentViewModelTest {
       audiobookFolders = audiobookFolders,
       navigator = navigator,
       serverAccount = mockk(),
+      audioSiloAccount = mockk(),
       analytics = analytics,
       findBooksExperiment = findBooksExperiment,
       dispatcherProvider = DispatcherProvider(coroutineContext, coroutineContext, coroutineContext),

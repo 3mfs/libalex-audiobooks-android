@@ -11,6 +11,7 @@ import voice.core.datastore.VoiceDataStoreFactory
 enum class LibraryGrouping {
   Series,
   Author,
+  Folder,
 }
 
 @SingleIn(AppScope::class)

@@ -80,6 +80,7 @@ internal fun Library(
   onSeriesLongClick: (String) -> Unit,
   onAuthorClick: (String?) -> Unit,
   onAuthorLongClick: (AuthorEntryViewState) -> Unit,
+  onFolderClick: (String) -> Unit = {},
   onPlayClick: (BookId) -> Unit,
   onPermissionBugCardClick: () -> Unit,
   onListeningClick: () -> Unit,
@@ -216,6 +217,7 @@ internal fun Library(
                 is LibraryItem.Book -> "gridBook"
                 is LibraryItem.Series -> "gridSeries"
                 is LibraryItem.Author -> "gridAuthor"
+                is LibraryItem.Folder -> "gridFolder"
               }
             },
           ) { index, item ->
@@ -255,6 +257,16 @@ internal fun Library(
                   onLongClick = { onAuthorLongClick(item.author) },
                   modifier = itemModifier,
                 )
+              is LibraryItem.Folder ->
+                GridSeries(
+                  series = item.stack,
+                  onClick = {
+                    onItemClick(item.stack.bookIds) { onFolderClick(item.folderId) }
+                  },
+                  onLongClick = { onFolderClick(item.folderId) },
+                  selected = selected(item.stack.bookIds),
+                  modifier = itemModifier,
+                )
             }
           }
         } else {
@@ -266,6 +278,7 @@ internal fun Library(
                 is LibraryItem.Book -> "listBook"
                 is LibraryItem.Series -> "listSeries"
                 is LibraryItem.Author -> "listAuthor"
+                is LibraryItem.Folder -> "listFolder"
               }
             },
           ) { index, item ->
@@ -307,6 +320,17 @@ internal fun Library(
                   shape = shape,
                   selected = selected(item.author.bookIds),
                   onLongClick = { onAuthorLongClick(item.author) },
+                  modifier = itemModifier,
+                )
+              is LibraryItem.Folder ->
+                ListSeriesRow(
+                  series = item.stack,
+                  onClick = {
+                    onItemClick(item.stack.bookIds) { onFolderClick(item.folderId) }
+                  },
+                  onLongClick = { onFolderClick(item.folderId) },
+                  shape = shape,
+                  selected = selected(item.stack.bookIds),
                   modifier = itemModifier,
                 )
             }

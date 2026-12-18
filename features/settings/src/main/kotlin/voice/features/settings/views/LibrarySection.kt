@@ -77,6 +77,8 @@ internal fun LibrarySection(
   onAudiobookshelfClick: () -> Unit,
   onUseGridChange: (Boolean) -> Unit,
   modifier: Modifier = Modifier,
+  audioSiloServer: String? = null,
+  onAudioSiloClick: () -> Unit = {},
 ) {
   val colors = MaterialTheme.colorScheme
   // the tertiary container is a light tone in the dark theme, which glares as a whole island
@@ -111,6 +113,7 @@ internal fun LibrarySection(
       summary = { FolderNames(folderNames) },
     )
     AudiobookshelfRow(audiobookshelfServer, onAudiobookshelfClick)
+    AudioSiloRow(audioSiloServer, onAudioSiloClick)
     Spacer(Modifier.height(12.dp))
     Row(
       modifier = Modifier.selectableGroup().padding(horizontal = 16.dp),
@@ -382,6 +385,36 @@ private fun AudiobookshelfRow(
         )
       } else {
         Text(stringResource(StringsR.string.settings_library_audiobookshelf_summary))
+      }
+    },
+  )
+}
+
+@Composable
+private fun AudioSiloRow(
+  server: String?,
+  onClick: () -> Unit,
+) {
+  IslandRow(
+    title = stringResource(StringsR.string.audiosilo_title),
+    onClick = onClick,
+    leading = {
+      ShapedIcon(
+        icon = UiR.drawable.ic_dns,
+        shape = MaterialShapes.Cookie6Sided,
+        containerColor = MaterialTheme.colorScheme.tertiary,
+        contentColor = MaterialTheme.colorScheme.onTertiary,
+      )
+    },
+    summary = {
+      if (server != null) {
+        Text(
+          text = server,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
+      } else {
+        Text(stringResource(StringsR.string.folder_picker_audiosilo_subtitle))
       }
     },
   )

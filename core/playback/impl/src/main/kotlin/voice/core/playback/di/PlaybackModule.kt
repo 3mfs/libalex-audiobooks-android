@@ -1,6 +1,7 @@
 package voice.core.playback.di
 
 import android.content.Context
+import android.net.Uri
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -8,21 +9,26 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.TransferListener
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.session.CommandButton
 import androidx.media3.session.MediaLibraryService
+import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
+import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import voice.core.data.AUDIOBOOKSHELF_SCHEME
+import voice.core.data.AUDIOSILO_SCHEME
 import voice.core.logging.api.Logger
 import voice.core.playback.Media3AudioOffloadFeatureFlag
 import voice.core.playback.history.AutomaticPauseRecorder
@@ -117,7 +123,8 @@ object PlaybackModule {
               mediaItem: MediaItem?,
               reason: Int,
             ) {
-              val streams = mediaItem?.localConfiguration?.uri?.scheme == AUDIOBOOKSHELF_SCHEME
+              val scheme = mediaItem?.localConfiguration?.uri?.scheme
+              val streams = scheme == AUDIOBOOKSHELF_SCHEME || scheme == AUDIOSILO_SCHEME
               player.setWakeMode(if (streams) C.WAKE_MODE_NETWORK else C.WAKE_MODE_LOCAL)
             }
 
@@ -161,5 +168,66 @@ object PlaybackModule {
       )
       .build()
       .also { commandSourceResolver.session = it }
+  }
+}
+
+@BindingContainer
+@ContributesTo(AppScope::class)
+object RemoteMediaDataSourceModule {
+
+  @Provides
+  @SingleIn(AppScope::class)
+  @RemoteMediaDataSource
+  fun remoteMediaDataSourceFactory(
+    @RemoteMediaDataSource factories: Map<String, DataSource.Factory>,
+  ): DataSource.Factory = SchemeDelegatingDataSourceFactory(factories)
+}
+
+private class SchemeDelegatingDataSourceFactory(
+  private val factories: Map<String, DataSource.Factory>,
+) : DataSource.Factory {
+
+  override fun createDataSource(): DataSource = SchemeDelegatingDataSource(factories)
+}
+
+private class SchemeDelegatingDataSource(
+  private val factories: Map<String, DataSource.Factory>,
+) : DataSource {
+
+  private val listeners = mutableListOf<TransferListener>()
+  private var active: DataSource? = null
+
+  override fun addTransferListener(transferListener: TransferListener) {
+    listeners.add(transferListener)
+    active?.addTransferListener(transferListener)
+  }
+
+  override fun open(dataSpec: DataSpec): Long {
+    val scheme = dataSpec.uri.scheme
+    val factory =
+      factories[scheme] ?: throw IOException("No remote media data source for scheme: $scheme")
+    val source = factory.createDataSource()
+    listeners.forEach { source.addTransferListener(it) }
+    active = source
+    return source.open(dataSpec)
+  }
+
+  override fun read(
+    buffer: ByteArray,
+    offset: Int,
+    length: Int,
+  ): Int = active?.read(buffer, offset, length) ?: C.RESULT_END_OF_INPUT
+
+  override fun getUri(): Uri? = active?.uri
+
+  override fun getResponseHeaders(): Map<String, List<String>> =
+    active?.responseHeaders ?: emptyMap()
+
+  override fun close() {
+    try {
+      active?.close()
+    } finally {
+      active = null
+    }
   }
 }

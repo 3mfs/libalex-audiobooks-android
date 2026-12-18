@@ -31,6 +31,9 @@ import kotlinx.coroutines.test.setMain
 import voice.core.audiobookshelf.ServerAccount
 import voice.core.audiobookshelf.ServerDownloads
 import voice.core.audiobookshelf.download.BookDownloadState
+import voice.core.audiosilo.AudioSiloAccount
+import voice.core.audiosilo.AudioSiloDownloadState
+import voice.core.audiosilo.AudioSiloDownloads
 import voice.core.data.Book
 import voice.core.data.BookCategory
 import voice.core.data.BookId
@@ -336,6 +339,15 @@ class BottomSheetViewModelTest {
       repo = repo,
       serverAccount = serverAccount,
       serverDownloads = serverDownloads,
+      audioSiloAccount =
+        mockk<AudioSiloAccount>(relaxUnitFun = true) {
+          every { serverName } returns flowOf(null)
+        },
+      audioSiloDownloads =
+        mockk<AudioSiloDownloads>(relaxUnitFun = true) {
+          every { states } returns flowOf(emptyMap<BookId, AudioSiloDownloadState>())
+          coEvery { shouldAskForNotifications() } returns false
+        },
       navigator = navigator,
       playerController = playerController,
       bookSelectionRequests = bookSelectionRequests,

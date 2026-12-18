@@ -20,6 +20,7 @@ import kotlinx.coroutines.launch
 import voice.core.analytics.api.Analytics
 import voice.core.analytics.api.AnalyticsConsentStore
 import voice.core.audiobookshelf.ServerAccount
+import voice.core.audiosilo.AudioSiloAccount
 import voice.core.common.AppInfoProvider
 import voice.core.common.DispatcherProvider
 import voice.core.common.FeedbackLinks
@@ -70,6 +71,7 @@ class SettingsViewModel(
   private val zone: () -> ZoneId,
   private val dispatcherProvider: DispatcherProvider,
   private val serverAccount: ServerAccount,
+  private val audioSiloAccount: AudioSiloAccount,
   private val analytics: Analytics,
 ) : SettingsListener {
 
@@ -140,6 +142,11 @@ class SettingsViewModel(
     }
       .collectAsState(initial = null)
       .value
+    val audioSiloServer = remember {
+      audioSiloAccount.serverName.map(::AudiobookshelfServerName)
+    }
+      .collectAsState(initial = null)
+      .value
     val dynamicColorAvailable = remember {
       dynamicColorAvailability.isSupported()
     }
@@ -158,7 +165,8 @@ class SettingsViewModel(
         foldersWithoutAccess == null ||
         showDeveloperMenu == null ||
         supporterStatus == null ||
-        audiobookshelfServer == null
+        audiobookshelfServer == null ||
+        audioSiloServer == null
     ) {
       return null
     }
@@ -195,6 +203,7 @@ class SettingsViewModel(
       folderNames = folderNames,
       foldersWithoutAccess = foldersWithoutAccess,
       audiobookshelfServer = audiobookshelfServer.name,
+      audioSiloServer = audioSiloServer.name,
     )
   }
 
@@ -321,6 +330,18 @@ class SettingsViewModel(
           Destination.AudiobookshelfSettings
         } else {
           Destination.AudiobookshelfLogin(Origin.Default)
+        },
+      )
+    }
+  }
+
+  override fun openAudioSilo() {
+    mainScope.launch {
+      navigator.goTo(
+        if (audioSiloAccount.isConnected()) {
+          Destination.AudioSiloSettings
+        } else {
+          Destination.AudioSiloLogin(Origin.Default)
         },
       )
     }

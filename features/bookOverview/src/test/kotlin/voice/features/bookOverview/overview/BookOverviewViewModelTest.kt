@@ -52,6 +52,9 @@ import voice.core.audiobookshelf.ServerDownloads
 import voice.core.audiobookshelf.ServerEdit
 import voice.core.audiobookshelf.ServerLibrary
 import voice.core.audiobookshelf.download.BookDownloadState
+import voice.core.audiosilo.AudioSiloDownloadState
+import voice.core.audiosilo.AudioSiloDownloads
+import voice.core.audiosilo.AudioSiloLibrary
 import voice.core.common.DispatcherProvider
 import voice.core.data.Book
 import voice.core.data.BookCategory
@@ -81,6 +84,9 @@ import voice.core.ui.GridModeStore
 import voice.features.bookOverview.MemoryDataStore
 import voice.features.bookOverview.TestLifecycleOwner
 import voice.features.bookOverview.book
+import voice.features.bookOverview.folders.LibraryFolders
+import voice.features.bookOverview.folders.LibraryFoldersRepository
+import voice.features.bookOverview.folders.LibraryFoldersStore
 import voice.features.bookOverview.hideBook.BookHider
 import voice.features.bookOverview.hideBook.HiddenBooks
 import voice.features.bookOverview.launchStartedMolecule
@@ -173,6 +179,16 @@ class BookOverviewViewModelTest {
         dispatcherProvider = dispatcherProvider,
         serverLibrary = serverLibrary,
         serverDownloads = serverDownloads,
+        audioSiloLibrary =
+          mockk<AudioSiloLibrary>(relaxUnitFun = true) {
+            every { syncing } returns MutableStateFlow(false)
+            every { unavailableBooks } returns flowOf(emptySet())
+            every { libraries } returns flowOf(emptyList())
+          },
+        audioSiloDownloads =
+          mockk<AudioSiloDownloads>(relaxUnitFun = true) {
+            every { states } returns flowOf(emptyMap<BookId, AudioSiloDownloadState>())
+          },
         audiobookFolders = audiobookFolders,
         emptyLibraryTracker = emptyLibraryTracker,
         survey = survey(),
@@ -185,6 +201,8 @@ class BookOverviewViewModelTest {
         selectedBooksEditor = SelectedBooksEditor(mockk(), serverLibrary),
         weekListening = weekListening(),
         supportCard = supportCard(),
+        foldersRepository =
+          LibraryFoldersRepository(LibraryFoldersStore(MemoryDataStore(LibraryFolders()))),
       )
 
     backgroundScope
@@ -289,6 +307,16 @@ class BookOverviewViewModelTest {
         dispatcherProvider = dispatcherProvider,
         serverLibrary = serverLibrary,
         serverDownloads = serverDownloads,
+        audioSiloLibrary =
+          mockk<AudioSiloLibrary>(relaxUnitFun = true) {
+            every { syncing } returns MutableStateFlow(false)
+            every { unavailableBooks } returns flowOf(emptySet())
+            every { libraries } returns flowOf(emptyList())
+          },
+        audioSiloDownloads =
+          mockk<AudioSiloDownloads>(relaxUnitFun = true) {
+            every { states } returns flowOf(emptyMap<BookId, AudioSiloDownloadState>())
+          },
         audiobookFolders = audiobookFolders,
         emptyLibraryTracker = emptyLibraryTracker,
         survey = survey(),
@@ -301,6 +329,8 @@ class BookOverviewViewModelTest {
         selectedBooksEditor = SelectedBooksEditor(mockk(), serverLibrary),
         weekListening = weekListening(),
         supportCard = supportCard(),
+        foldersRepository =
+          LibraryFoldersRepository(LibraryFoldersStore(MemoryDataStore(LibraryFolders()))),
       )
 
     backgroundScope
@@ -1997,6 +2027,16 @@ class BookOverviewViewModelTest {
         mockk {
           every { states } returns downloadStates
         },
+      audioSiloLibrary =
+        mockk<AudioSiloLibrary>(relaxUnitFun = true) {
+          every { syncing } returns MutableStateFlow(false)
+          every { unavailableBooks } returns flowOf(emptySet())
+          every { libraries } returns flowOf(emptyList())
+        },
+      audioSiloDownloads =
+        mockk<AudioSiloDownloads>(relaxUnitFun = true) {
+          every { states } returns flowOf(emptyMap<BookId, AudioSiloDownloadState>())
+        },
       audiobookFolders = audiobookFolders,
       emptyLibraryTracker = emptyLibraryTracker,
       survey = survey,
@@ -2009,6 +2049,8 @@ class BookOverviewViewModelTest {
       selectedBooksEditor = SelectedBooksEditor(repo, serverLibrary),
       weekListening = weekListening(listenedThisWeek),
       supportCard = supportCard,
+      foldersRepository =
+        LibraryFoldersRepository(LibraryFoldersStore(MemoryDataStore(LibraryFolders()))),
     )
   }
 

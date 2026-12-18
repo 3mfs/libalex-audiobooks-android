@@ -29,6 +29,9 @@ import kotlinx.coroutines.launch
 import voice.core.audiobookshelf.ServerDownloads
 import voice.core.audiobookshelf.ServerLibrary
 import voice.core.audiobookshelf.download.BookDownloadState
+import voice.core.audiosilo.AudioSiloDownloadState
+import voice.core.audiosilo.AudioSiloDownloads
+import voice.core.audiosilo.AudioSiloLibrary
 import voice.core.common.DispatcherProvider
 import voice.core.common.MainScope
 import voice.core.data.Book
@@ -57,6 +60,7 @@ import voice.core.ui.GridMode
 import voice.core.ui.GridModeStore
 import voice.features.bookOverview.di.BookOverviewScope
 import voice.features.bookOverview.editBook.nameSuggestions
+import voice.features.bookOverview.folders.LibraryFoldersRepository
 import voice.features.bookOverview.hideBook.BookHider
 import voice.features.bookOverview.hideBook.HiddenBooks
 import voice.features.bookOverview.select.BookField
@@ -90,6 +94,8 @@ class BookOverviewViewModel(
   private val dispatcherProvider: DispatcherProvider,
   private val serverLibrary: ServerLibrary,
   private val serverDownloads: ServerDownloads,
+  private val audioSiloLibrary: AudioSiloLibrary,
+  private val audioSiloDownloads: AudioSiloDownloads,
   private val audiobookFolders: AudiobookFolders,
   private val emptyLibraryTracker: EmptyLibraryTracker,
   private val survey: Survey,
@@ -102,6 +108,7 @@ class BookOverviewViewModel(
   private val selectedBooksEditor: SelectedBooksEditor,
   private val weekListening: WeekListening,
   private val supportCard: SupportCard,
+  private val foldersRepository: LibraryFoldersRepository,
 ) {
 
   private val scope = MainScope(dispatcherProvider)
@@ -123,6 +130,7 @@ class BookOverviewViewModel(
   fun attach() {
     mediaScanner.scan()
     serverLibrary.sync()
+    audioSiloLibrary.sync()
   }
 
   @Composable
@@ -150,9 +158,39 @@ class BookOverviewViewModel(
       .value
     val scanning = remember { mediaScanner.scannerActive }.collectAsState(initial = false).value
     val syncing = remember { serverLibrary.syncing }.collectAsState(initial = false).value
-    val scannerActive = scanning || syncing
+    val siloSyncing = remember { audioSiloLibrary.syncing }.collectAsState(initial = false).value
+    val scannerActive = scanning || syncing || siloSyncing
     val serverStates = rememberServerBookStates(serverLibrary, serverDownloads)
-    val downloadStates = serverStates.downloads
+    val siloDownloadStates = remember {
+      audioSiloDownloads.states
+    }
+      .collectAsState(initial = null)
+      .value
+    val siloUnavailable = remember {
+      audioSiloLibrary.unavailableBooks
+    }
+      .collectAsState(initial = emptySet())
+      .value
+    val downloadStates =
+      remember(serverStates.downloads, siloDownloadStates) {
+        val abs = serverStates.downloads ?: emptyMap()
+        val silo =
+          siloDownloadStates?.mapValues { (_, s) ->
+            when (s) {
+              AudioSiloDownloadState.NotDownloaded -> BookDownloadState.NotDownloaded
+              is AudioSiloDownloadState.Downloading ->
+                BookDownloadState.Downloading(
+                  progress = s.progress ?: 0F,
+                  downloadedBytes = 0L,
+                  totalBytes = 0L,
+                  waitingFor = null,
+                )
+              AudioSiloDownloadState.Downloaded -> BookDownloadState.Downloaded(0L)
+              AudioSiloDownloadState.Failed -> BookDownloadState.Failed
+            }
+          } ?: emptyMap()
+        if (serverStates.downloads == null && siloDownloadStates == null) null else abs + silo
+      }
     val gridMode = remember { gridModeStore.data }.collectAsState(initial = null).value
     val hasFoldersWithoutAccess = remember {
       audiobookFolders.withoutAccess().map { folders -> folders.values.any { it.isNotEmpty() } }
@@ -180,6 +218,7 @@ class BookOverviewViewModel(
       .collectAsState(initial = null)
       .value
     val grouping = remember { libraryGroupingStore.data }.collectAsState(initial = null).value
+    val folders = remember { foldersRepository.folders }.collectAsState(initial = emptyList()).value
     // not loaded yet shows like no time, so the library doesn't wait for it
     val listenedThisWeek = remember {
       weekListening.listened()
@@ -291,7 +330,7 @@ class BookOverviewViewModel(
       itemViewState(
         currentBookId = currentBookId,
         livePlaybackState = { livePlaybackState.value },
-        unavailable = id in serverStates.unavailable,
+        unavailable = id in serverStates.unavailable || id in siloUnavailable,
         download = downloadStates?.get(id).badge(),
       )
 
@@ -321,21 +360,44 @@ class BookOverviewViewModel(
       remember(entries, grouping) {
         if (grouping == LibraryGrouping.Author) entries.groupedByAuthor() else emptyMap()
       }
+    val folderGrouped =
+      remember(books, folders, heroBook?.id, grouping) {
+        if (grouping == LibraryGrouping.Folder) {
+          groupBooksByFolder(books, folders, heroBook?.id)
+        } else {
+          null
+        }
+      }
     val inProgressCount = remember(books) { books.count { it.category == BookCategory.CURRENT } }
     return BookOverviewViewState(
       layoutMode = layoutMode,
       sections =
-        entries
-          .mapValues { (category, entries) ->
-            authors[category]?.map { LibraryItem.Author(it.toEntryViewState(category)) }
-              ?: entries.map { entry ->
-                when (entry) {
-                  is LibraryEntry.Single -> LibraryItem.Book(entry.book.id, entry.book.itemState())
-                  is LibraryEntry.Stack -> LibraryItem.Series(entry.series.toStackViewState())
+        if (folderGrouped != null) {
+          folderGrouped
+            .mapValues { (_, items) ->
+              items.map { item ->
+                when (item) {
+                  is FolderGroupedItem.Folder -> LibraryItem.Folder(item.folderId, item.stack)
+                  is FolderGroupedItem.Unfiled ->
+                    LibraryItem.Book(item.book.id, item.book.itemState())
                 }
               }
-          }
-          .filterValues { it.isNotEmpty() },
+            }
+            .filterValues { it.isNotEmpty() }
+        } else {
+          entries
+            .mapValues { (category, entries) ->
+              authors[category]?.map { LibraryItem.Author(it.toEntryViewState(category)) }
+                ?: entries.map { entry ->
+                  when (entry) {
+                    is LibraryEntry.Single ->
+                      LibraryItem.Book(entry.book.id, entry.book.itemState())
+                    is LibraryEntry.Stack -> LibraryItem.Series(entry.series.toStackViewState())
+                  }
+                }
+            }
+            .filterValues { it.isNotEmpty() }
+        },
       hero = heroBook?.itemState(),
       upNext = upNext != null,
       inProgressCount = inProgressCount,
@@ -472,6 +534,10 @@ class BookOverviewViewModel(
 
   fun onAuthorLongClick(author: AuthorEntryViewState) {
     navigator.goTo(Destination.AuthorActions(author.name, author.bookIds))
+  }
+
+  fun onFolderClick(folderId: String) {
+    navigator.goTo(Destination.Folder(folderId))
   }
 
   fun onGroupingChange(grouping: LibraryGrouping) {

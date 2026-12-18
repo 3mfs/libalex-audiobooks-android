@@ -24,9 +24,20 @@ public data class BookId(val value: String) {
 /** The scheme of books that live on an Audiobookshelf server instead of the device. */
 public const val AUDIOBOOKSHELF_SCHEME: String = "abs"
 
+/** The scheme of books that live on an AudioSilo server instead of the device. */
+public const val AUDIOSILO_SCHEME: String = "silo"
+
+/** Whether the book is on an Audiobookshelf server. */
+public val BookId.isAudiobookshelf: Boolean
+  get() = value.startsWith("$AUDIOBOOKSHELF_SCHEME:")
+
+/** Whether the book is on an AudioSilo server. */
+public val BookId.isAudioSilo: Boolean
+  get() = value.startsWith("$AUDIOSILO_SCHEME:")
+
 /** Whether the book is streamed from a server rather than found on the device by the scanner. */
 public val BookId.isRemote: Boolean
-  get() = value.startsWith("$AUDIOBOOKSHELF_SCHEME:")
+  get() = isAudiobookshelf || isAudioSilo
 
 public fun BookId.isIn(folder: Uri): Boolean {
   val book = toUri()

@@ -9,6 +9,7 @@ import voice.features.bookOverview.bottomSheet.BottomSheetViewModel
 import voice.features.bookOverview.deleteBook.DeleteBookViewModel
 import voice.features.bookOverview.editBook.EditBookViewModel
 import voice.features.bookOverview.fileCover.FileCoverViewModel
+import voice.features.bookOverview.folders.BookFoldersViewModel
 
 abstract class BookActionsScope private constructor()
 
@@ -18,6 +19,7 @@ interface BookActionsGraph {
   val editBookViewModel: EditBookViewModel
   val deleteBookViewModel: DeleteBookViewModel
   val fileCoverViewModel: FileCoverViewModel
+  val bookFoldersViewModel: BookFoldersViewModel
 
   @GraphExtension.Factory
   @ContributesTo(AppScope::class)

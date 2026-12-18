@@ -100,6 +100,12 @@ sealed interface Destination {
   }
 
   @Serializable
+  data class Folder(val id: String) : Compose {
+    override val trackingName: String
+      get() = "Folder"
+  }
+
+  @Serializable
   data class SeriesActions(val name: String) : Compose {
     override val trackingName: String
       get() = "SeriesActions"
@@ -189,5 +195,19 @@ sealed interface Destination {
   data object AudiobookshelfSettings : Compose {
     override val trackingName: String
       get() = "AudiobookshelfSettings"
+  }
+
+  @Serializable
+  data class AudioSiloLogin(
+    val origin: Origin,
+    val renew: Boolean = false,
+  ) : Compose {
+    override val trackingName: String = "AudioSiloLogin"
+  }
+
+  @Serializable
+  data object AudioSiloSettings : Compose {
+    override val trackingName: String
+      get() = "AudioSiloSettings"
   }
 }

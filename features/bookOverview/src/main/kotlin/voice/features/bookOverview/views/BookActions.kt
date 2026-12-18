@@ -39,6 +39,7 @@ import voice.features.bookOverview.bottomSheet.markAsItem
 import voice.features.bookOverview.deleteBook.DeleteBookSheet
 import voice.features.bookOverview.di.BookActionsGraph
 import voice.features.bookOverview.editBook.EditBookSheet
+import voice.features.bookOverview.folders.BookFoldersSheet
 import voice.navigation.Destination
 import voice.navigation.NavEntryProvider
 import voice.navigation.OverlayNav
@@ -81,6 +82,7 @@ private fun BookActions(
   val bottomSheetViewModel = bookGraph.bottomSheetViewModel
   val deleteBookViewModel = bookGraph.deleteBookViewModel
   val fileCoverViewModel = bookGraph.fileCoverViewModel
+  val bookFoldersViewModel = bookGraph.bookFoldersViewModel
 
   val scope = rememberCoroutineScope()
   var showMenu by rememberSaveable { mutableStateOf(true) }
@@ -90,7 +92,8 @@ private fun BookActions(
       !showMenu &&
         !pickingCover &&
         editBookViewModel.state.value == null &&
-        deleteBookViewModel.state.value == null
+        deleteBookViewModel.state.value == null &&
+        bookFoldersViewModel.state.value == null
     ) {
       bottomSheetViewModel.onClose()
     }
@@ -154,6 +157,22 @@ private fun BookActions(
         },
         onDismiss = {
           editBookViewModel.onDismiss()
+          closeIfDone()
+        },
+      )
+    }
+  }
+
+  val bookFoldersState = bookFoldersViewModel.state.value
+  if (bookFoldersState != null) {
+    CoverTheme(cover = bookFoldersState.cover) {
+      BookFoldersSheet(
+        viewState = bookFoldersState,
+        onToggleFolder = bookFoldersViewModel::onToggleFolder,
+        onNewFolderNameChange = bookFoldersViewModel::onNewFolderNameChange,
+        onCreateFolder = bookFoldersViewModel::onCreateFolder,
+        onDismiss = {
+          bookFoldersViewModel.onDismiss()
           closeIfDone()
         },
       )

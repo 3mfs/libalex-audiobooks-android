@@ -102,6 +102,15 @@ sealed interface LibraryItem {
     override val key: String
       get() = "author:${author.category}:${author.key.orEmpty()}"
   }
+
+  @Immutable
+  data class Folder(
+    val folderId: String,
+    val stack: SeriesStackViewState,
+  ) : LibraryItem {
+    override val key: String
+      get() = "folder:$folderId"
+  }
 }
 
 @Immutable

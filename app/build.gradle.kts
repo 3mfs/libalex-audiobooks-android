@@ -151,6 +151,9 @@ dependencies {
   implementation(projects.core.audiobookshelf.impl)
   implementation(projects.core.foldersync)
   implementation(projects.features.audiobookshelf)
+  implementation(projects.core.audiosilo.api)
+  implementation(projects.core.audiosilo.impl)
+  implementation(projects.features.audiosilo)
 
   implementation(libs.appCompat)
   implementation(libs.lifecycle.compose)

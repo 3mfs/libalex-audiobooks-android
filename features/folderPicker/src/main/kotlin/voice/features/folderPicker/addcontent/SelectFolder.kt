@@ -25,6 +25,7 @@ internal fun SelectFolder(
   onBack: () -> Unit,
   onAdd: (FileTypeSelection, Uri) -> Unit,
   onConnectAudiobookshelf: () -> Unit,
+  onConnectAudioSilo: (() -> Unit)? = null,
   onFolderPickerCancel: () -> Unit,
   onHelpAnswer: (FolderHelpAnswer) -> Unit,
   onOpenLibriVox: () -> Unit,
@@ -80,6 +81,7 @@ internal fun SelectFolder(
         },
         onNoPicker = { help = FolderHelp.NoPicker },
         onConnectAudiobookshelf = onConnectAudiobookshelf,
+        onConnectAudioSilo = onConnectAudioSilo,
       )
     },
   )

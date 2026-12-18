@@ -93,6 +93,7 @@ private val EditItems =
     BottomSheetItem.RemoveDownload,
     BottomSheetItem.Select,
     BottomSheetItem.Edit,
+    BottomSheetItem.Folders,
     BottomSheetItem.InternetCover,
     BottomSheetItem.FileCover,
     BottomSheetItem.SplitOrJoin,
@@ -475,6 +476,8 @@ internal fun BottomSheetItem.style(): ActionStyle {
   return when (this) {
     BottomSheetItem.Edit ->
       ActionStyle(MaterialShapes.Pentagon, colors.secondaryContainer, colors.onSecondaryContainer)
+    BottomSheetItem.Folders ->
+      ActionStyle(MaterialShapes.Square, colors.primaryContainer, colors.onPrimaryContainer)
     BottomSheetItem.InternetCover ->
       ActionStyle(MaterialShapes.Clover4Leaf, colors.tertiaryContainer, colors.onTertiaryContainer)
     BottomSheetItem.FileCover ->

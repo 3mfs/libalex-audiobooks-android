@@ -41,6 +41,7 @@ enum class BottomSheetItem(
   @DrawableRes val icon: Int,
 ) {
   Edit(StringsR.string.common_action_edit, UiR.drawable.ic_edit),
+  Folders(StringsR.string.book_folders_action, UiR.drawable.ic_folder),
   InternetCover(StringsR.string.book_edit_cover_internet, UiR.drawable.ic_image_search),
   FileCover(StringsR.string.book_edit_cover_file, UiR.drawable.ic_image),
   SplitOrJoin(StringsR.string.book_split_or_join, UiR.drawable.ic_folder),

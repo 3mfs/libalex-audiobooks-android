@@ -7,6 +7,7 @@ import dev.zacsweers.metro.AssistedInject
 import kotlinx.coroutines.launch
 import voice.core.analytics.api.Analytics
 import voice.core.audiobookshelf.ServerAccount
+import voice.core.audiosilo.AudioSiloAccount
 import voice.core.common.DispatcherProvider
 import voice.core.common.MainScope
 import voice.core.data.folders.AudiobookFolders
@@ -25,6 +26,7 @@ class AddContentViewModel(
   private val audiobookFolders: AudiobookFolders,
   private val navigator: Navigator,
   private val serverAccount: ServerAccount,
+  private val audioSiloAccount: AudioSiloAccount,
   private val analytics: Analytics,
   private val findBooksExperiment: FindBooksExperiment,
   dispatcherProvider: DispatcherProvider,
@@ -90,6 +92,18 @@ class AddContentViewModel(
           Destination.AudiobookshelfSettings
         } else {
           Destination.AudiobookshelfLogin(origin)
+        },
+      )
+    }
+  }
+
+  internal fun connectAudioSilo() {
+    scope.launch {
+      navigator.goTo(
+        if (audioSiloAccount.isConnected()) {
+          Destination.AudioSiloSettings
+        } else {
+          Destination.AudioSiloLogin(origin)
         },
       )
     }

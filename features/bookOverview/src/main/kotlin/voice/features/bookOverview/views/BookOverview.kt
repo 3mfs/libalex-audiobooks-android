@@ -180,6 +180,7 @@ fun BookOverviewScreen(modifier: Modifier = Modifier) {
     onSeriesLongClick = bookOverviewViewModel::onSeriesLongClick,
     onAuthorClick = bookOverviewViewModel::onAuthorClick,
     onAuthorLongClick = bookOverviewViewModel::onAuthorLongClick,
+    onFolderClick = bookOverviewViewModel::onFolderClick,
     onPlayButtonClick = bookOverviewViewModel::onPlayClick,
     onSearchClick = bookOverviewViewModel::onSearchClick,
     onPermissionBugCardClick = bookOverviewViewModel::onPermissionBugCardClick,
@@ -242,6 +243,7 @@ internal fun BookOverview(
   onSelectionShow: () -> Unit,
   modifier: Modifier = Modifier,
   snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+  onFolderClick: (String) -> Unit = {},
 ) {
   BackHandler(enabled = viewState.selection != null, onBack = onSelectionClose)
   val scrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
@@ -330,6 +332,7 @@ internal fun BookOverview(
         onSeriesLongClick = onSeriesLongClick,
         onAuthorClick = onAuthorClick,
         onAuthorLongClick = onAuthorLongClick,
+        onFolderClick = onFolderClick,
         onPlayClick = onPlayButtonClick,
         onPermissionBugCardClick = onPermissionBugCardClick,
         onListeningClick = onListeningClick,

@@ -29,6 +29,7 @@ data class SettingsViewState(
   val foldersWithoutAccess: Boolean,
   /** The connected Audiobookshelf server, or null without one. */
   val audiobookshelfServer: String?,
+  val audioSiloServer: String? = null,
 ) {
 
   companion object {

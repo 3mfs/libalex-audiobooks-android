@@ -1166,4 +1166,33 @@
     <string name="book.metadata.isbn">ISBN</string>
     <string name="book.metadata.asin">ASIN</string>
     <string name="book.metadata.description">Description</string>
+    <string name="library.filter.group_by.folders">Folders</string>
+    <string name="book.folders.action">Folders</string>
+    <string name="book.folders.sheet_title">Folders</string>
+    <string name="book.folders.new_label">New folder</string>
+    <string name="book.folders.create">Create</string>
+    <string name="book.folders.empty">No folders yet. Create one below.</string>
+    <string name="folder.empty.title">This folder is empty</string>
+    <string name="folder.empty.subtitle">Long-press any book and tap Folders to add it here.</string>
+    <string name="folder.rename">Rename folder</string>
+    <string name="folder.rename.label">Folder name</string>
+    <string name="folder.delete">Delete folder</string>
+    <string name="folder.delete.message">This removes the folder only. Your audiobooks stay in your library.</string>
+    <string name="folder.remove_book">Remove from folder</string>
+    <string name="cover.upload.error.not_allowed">Your server account can\'t change this cover.</string>
+    <string name="cover.upload.error.unreachable">Can\'t reach the server right now.</string>
+    <string name="cover.upload.error.failed">Couldn\'t save the cover on the server. Try again.</string>
+    <string name="audiosilo.title" translatable="false">AudioSilo</string>
+    <string name="audiosilo.login.address.title">Connect AudioSilo</string>
+    <string name="audiosilo.login.address.subtitle">Listen to the books on your own AudioSilo server. Voice keeps your place in step with your other devices.</string>
+    <string name="audiosilo.login.address.placeholder" translatable="false">silo.example.com</string>
+    <string name="audiosilo.login.error.not_found">Voice can\'t reach an AudioSilo server there.</string>
+    <string name="audiosilo.login.error.certificate">Your phone doesn\'t trust this server\'s certificate.</string>
+    <string name="audiosilo.login.credentials.no_password">This server does not allow signing in with a password.</string>
+    <string name="audiosilo.login.libraries.none">No audiobook libraries here</string>
+    <string name="audiosilo.login.libraries.subtitle">They join your library. Play them right away, or download them to listen offline.</string>
+    <string name="audiosilo.sign_out.title">Sign out of %s?</string>
+    <string name="audiosilo.sign_out.message">Its books and their downloads leave this device. Your progress stays safe on the server.</string>
+    <string name="folder_picker.audiosilo.title">Connect AudioSilo</string>
+    <string name="folder_picker.audiosilo.subtitle">Listen to books from your own AudioSilo server</string>
 </resources>

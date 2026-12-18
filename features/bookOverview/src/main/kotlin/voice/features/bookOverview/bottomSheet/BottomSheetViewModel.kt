@@ -18,9 +18,14 @@ import kotlinx.coroutines.launch
 import voice.core.audiobookshelf.ServerAccount
 import voice.core.audiobookshelf.ServerDownloads
 import voice.core.audiobookshelf.download.BookDownloadState
+import voice.core.audiosilo.AudioSiloAccount
+import voice.core.audiosilo.AudioSiloDownloadState
+import voice.core.audiosilo.AudioSiloDownloads
 import voice.core.data.Book
 import voice.core.data.BookId
 import voice.core.data.category
+import voice.core.data.isAudioSilo
+import voice.core.data.isAudiobookshelf
 import voice.core.data.isRemote
 import voice.core.data.repo.BookRepository
 import voice.core.playback.PlayerController
@@ -42,6 +47,8 @@ class BottomSheetViewModel(
   private val repo: BookRepository,
   private val serverAccount: ServerAccount,
   private val serverDownloads: ServerDownloads,
+  private val audioSiloAccount: AudioSiloAccount,
+  private val audioSiloDownloads: AudioSiloDownloads,
   private val navigator: Navigator,
   private val playerController: PlayerController,
   private val bookSelectionRequests: BookSelectionRequests,
@@ -62,26 +69,43 @@ class BottomSheetViewModel(
         }
         .value
     val server = remember {
-      serverAccount.serverName.map(::ServerName)
+      if (bookId.isAudioSilo) {
+        audioSiloAccount.serverName.map(::ServerName)
+      } else {
+        serverAccount.serverName.map(::ServerName)
+      }
     }
       .collectAsState(initial = null)
       .value
     // the download goes on while the sheet is open
     val download =
-      if (bookId.isRemote) {
-        remember {
-            serverDownloads.states
-              .map { it[bookId] ?: BookDownloadState.NotDownloaded }
-              .distinctUntilChanged()
-          }
-          .collectAsState(initial = null)
-          .value ?: return null
-      } else {
-        null
+      when {
+        bookId.isAudiobookshelf ->
+          remember {
+              serverDownloads.states
+                .map { it[bookId] ?: BookDownloadState.NotDownloaded }
+                .distinctUntilChanged()
+            }
+            .collectAsState(initial = null)
+            .value ?: return null
+        bookId.isAudioSilo ->
+          remember {
+              audioSiloDownloads.states
+                .map { (it[bookId] ?: AudioSiloDownloadState.NotDownloaded).toBookDownloadState() }
+                .distinctUntilChanged()
+            }
+            .collectAsState(initial = null)
+            .value ?: return null
+        else -> null
       }
     val askForNotifications =
       produceState<Boolean?>(initialValue = null) {
-          value = bookId.isRemote && serverDownloads.shouldAskForNotifications()
+          value =
+            when {
+              bookId.isAudiobookshelf -> serverDownloads.shouldAskForNotifications()
+              bookId.isAudioSilo -> audioSiloDownloads.shouldAskForNotifications()
+              else -> false
+            }
         }
         .value
     val canSelect = remember { bookSelectionRequests.canSelect }.collectAsState(null).value
@@ -158,9 +182,13 @@ class BottomSheetViewModel(
       .launch {
         when (item) {
           BottomSheetItem.Download,
-          BottomSheetItem.RetryDownload -> serverDownloads.download(bookId)
+          BottomSheetItem.RetryDownload ->
+            if (bookId.isAudioSilo) audioSiloDownloads.download(bookId)
+            else serverDownloads.download(bookId)
           BottomSheetItem.StopDownload,
-          BottomSheetItem.RemoveDownload -> serverDownloads.remove(bookId)
+          BottomSheetItem.RemoveDownload ->
+            if (bookId.isAudioSilo) audioSiloDownloads.remove(bookId)
+            else serverDownloads.remove(bookId)
           BottomSheetItem.Select -> bookSelectionRequests.select(listOf(bookId))
           BottomSheetItem.SplitOrJoin ->
             foundBookLocator.locate(bookId)?.let { navigator.goTo(it.toDestination()) }
@@ -190,6 +218,20 @@ private class Located(val location: FoundBookLocation?)
 
 internal fun FoundBookLocation.toDestination(): Destination =
   Destination.FindBooks(uri = folder, origin = Origin.Default, added = true, focus = row)
+
+private fun AudioSiloDownloadState.toBookDownloadState(): BookDownloadState =
+  when (this) {
+    AudioSiloDownloadState.NotDownloaded -> BookDownloadState.NotDownloaded
+    is AudioSiloDownloadState.Downloading ->
+      BookDownloadState.Downloading(
+        progress = progress ?: 0F,
+        downloadedBytes = 0L,
+        totalBytes = 0L,
+        waitingFor = null,
+      )
+    AudioSiloDownloadState.Downloaded -> BookDownloadState.Downloaded(0L)
+    AudioSiloDownloadState.Failed -> BookDownloadState.Failed
+  }
 
 private fun BookDownloadState.items(): List<BottomSheetItem> =
   when (this) {

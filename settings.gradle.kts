@@ -141,6 +141,12 @@ include(":core:audiobookshelf:impl")
 
 include(":features:audiobookshelf")
 
+include(":core:audiosilo:api")
+
+include(":core:audiosilo:impl")
+
+include(":features:audiosilo")
+
 include(":core:foldersync")
 
 include(":core:datastore")

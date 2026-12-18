@@ -113,12 +113,14 @@ private fun LibraryFilterContent(
             when (option) {
               LibraryGrouping.Series -> UiR.drawable.ic_collections_bookmark
               LibraryGrouping.Author -> UiR.drawable.ic_person
+              LibraryGrouping.Folder -> UiR.drawable.ic_folder
             },
           label =
             stringResource(
               when (option) {
                 LibraryGrouping.Series -> StringsR.string.library_filter_group_by_series
                 LibraryGrouping.Author -> StringsR.string.library_filter_group_by_author
+                LibraryGrouping.Folder -> StringsR.string.library_filter_group_by_folders
               },
             ),
           modifier = Modifier.semantics { role = Role.RadioButton },
