@@ -86,4 +86,10 @@ internal interface AudioSiloApi {
   suspend fun syncListening(
     @Body body: AudioSiloListeningSyncRequest,
   ): Response<Unit>
+
+  @GET("api/v1/me/history")
+  suspend fun allHistory(
+    @Query("limit") limit: Int = 200,
+    @Query("cursor") cursor: String? = null,
+  ): AudioSiloHistoryPage
 }

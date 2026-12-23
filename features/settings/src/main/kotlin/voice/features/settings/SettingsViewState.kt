@@ -4,6 +4,7 @@ import java.time.LocalTime
 import java.time.YearMonth
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import voice.core.data.repo.ListeningSummary
 import voice.core.data.supporter.SupporterBadge
 import voice.core.ui.ThemeColorScheme
 import voice.core.ui.ThemeMode
@@ -28,6 +29,7 @@ data class SettingsViewState(
   val folderNames: List<String>,
   val foldersWithoutAccess: Boolean,
   val audioSiloServer: String? = null,
+  val listeningSummary: ListeningSummary? = null,
 ) {
 
   companion object {

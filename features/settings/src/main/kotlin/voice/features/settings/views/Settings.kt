@@ -155,6 +155,13 @@ private fun LazyListScope.sections(
       onUseGridChange = listener::setUseGrid,
     )
   }
+  section("stats") { modifier ->
+    ListeningStatsSection(
+      modifier = modifier,
+      summary = viewState.listeningSummary,
+      onClick = listener::openListeningStats,
+    )
+  }
   section("support") { modifier ->
     SupportCard(
       modifier = modifier,

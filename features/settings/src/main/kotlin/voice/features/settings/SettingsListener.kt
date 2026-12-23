@@ -50,6 +50,8 @@ interface SettingsListener {
 
   fun openAudioSilo()
 
+  fun openListeningStats()
+
   fun onAppVersionClick()
 
   fun openDeveloperMenu()
@@ -100,6 +102,8 @@ interface SettingsListener {
         override fun openFolderPicker() {}
 
         override fun openAudioSilo() {}
+
+        override fun openListeningStats() {}
 
         override fun onAppVersionClick() {}
 

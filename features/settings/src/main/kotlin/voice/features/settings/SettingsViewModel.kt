@@ -2,6 +2,7 @@ package voice.features.settings
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import dev.zacsweers.metro.Inject
 import java.time.Instant
@@ -25,6 +26,8 @@ import voice.core.common.DispatcherProvider
 import voice.core.common.FeedbackLinks
 import voice.core.common.MainScope
 import voice.core.data.folders.AudiobookFolders
+import voice.core.data.repo.ListeningStatsRepo
+import voice.core.data.repo.ListeningSummary
 import voice.core.data.supporter.SupporterStatusStore
 import voice.core.documentfile.nameWithoutExtension
 import voice.core.kioskmode.KioskModeDemoData
@@ -70,6 +73,7 @@ class SettingsViewModel(
   private val zone: () -> ZoneId,
   private val dispatcherProvider: DispatcherProvider,
   private val audioSiloAccount: AudioSiloAccount,
+  private val listeningStatsRepo: ListeningStatsRepo,
   private val analytics: Analytics,
 ) : SettingsListener {
 
@@ -140,6 +144,13 @@ class SettingsViewModel(
     }
       .collectAsState(initial = null)
       .value
+    val listeningSummary =
+      produceState<ListeningSummary?>(initialValue = null, listeningStatsRepo) {
+          listeningStatsRepo.sessions().collect {
+            value = listeningStatsRepo.summary()
+          }
+        }
+        .value
     val dynamicColorAvailable = remember {
       dynamicColorAvailability.isSupported()
     }
@@ -195,6 +206,7 @@ class SettingsViewModel(
       folderNames = folderNames,
       foldersWithoutAccess = foldersWithoutAccess,
       audioSiloServer = audioSiloServer.name,
+      listeningSummary = listeningSummary,
     )
   }
 
@@ -324,6 +336,10 @@ class SettingsViewModel(
         },
       )
     }
+  }
+
+  override fun openListeningStats() {
+    navigator.goTo(Destination.ListeningStats)
   }
 
   override fun setAutoSleepTimer(checked: Boolean) {

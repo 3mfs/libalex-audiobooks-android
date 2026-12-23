@@ -175,7 +175,7 @@ private fun CoverLayout(
     ) {
       ShapedCover(
         cover = cover,
-        shape = if (book.playing) WidgetShape.Square else WidgetShape.Cookie9,
+        shape = WidgetShape.Square,
         size = coverSize,
         images = images,
       )
@@ -204,7 +204,7 @@ private fun StripLayout(
   ) {
     ShapedCover(
       cover = cover,
-      shape = WidgetShape.Cookie9,
+      shape = WidgetShape.Square,
       size = sizes.cover,
       images = images,
       modifier =
@@ -406,7 +406,7 @@ private fun HeroLayout(
           modifier = GlanceModifier.fillMaxWidth(),
           verticalAlignment = Alignment.CenterVertically,
         ) {
-          ShapedCover(cover = cover, shape = WidgetShape.Cookie9, size = coverSize, images = images)
+          ShapedCover(cover = cover, shape = WidgetShape.Square, size = coverSize, images = images)
           Spacer(GlanceModifier.width(14.dp))
           Column(modifier = GlanceModifier.defaultWeight()) {
             HeroTitle(book, maxLines = 3)
@@ -435,7 +435,7 @@ private fun HeroLayout(
       val showMeta = size.height >= 160.dp
       val buttonSize = if (showMeta) 48.dp else 40.dp
       Row(modifier = GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-        ShapedCover(cover = cover, shape = WidgetShape.Cookie9, size = coverSize, images = images)
+        ShapedCover(cover = cover, shape = WidgetShape.Square, size = coverSize, images = images)
         Spacer(GlanceModifier.width(14.dp))
         Column(modifier = GlanceModifier.defaultWeight().fillMaxHeight()) {
           HeroTitle(book, maxLines = if (showMeta) 2 else 1)
@@ -604,7 +604,7 @@ private fun Finished(
           modifier = GlanceModifier.width(coverSize).height(coverSize),
           contentAlignment = Alignment.BottomEnd,
         ) {
-          ShapedCover(cover = cover, shape = WidgetShape.Sunny, size = coverSize, images = images)
+          ShapedCover(cover = cover, shape = WidgetShape.Square, size = coverSize, images = images)
           ShapeButton(
             shape = WidgetShape.Circle,
             size = coverSize * 0.55F,
@@ -692,7 +692,7 @@ private fun Finished(
             CheckBurst(48.dp, images)
           } else {
             Box(contentAlignment = Alignment.BottomEnd) {
-              ShapedCover(cover = cover, shape = WidgetShape.Sunny, size = 72.dp, images = images)
+              ShapedCover(cover = cover, shape = WidgetShape.Square, size = 72.dp, images = images)
               CheckBurst(30.dp, images)
             }
           }

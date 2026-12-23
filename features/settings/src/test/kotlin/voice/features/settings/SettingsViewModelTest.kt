@@ -5,6 +5,7 @@ import app.cash.molecule.RecompositionMode
 import app.cash.molecule.launchMolecule
 import app.cash.turbine.test
 import io.mockk.Runs
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
@@ -18,6 +19,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.delay
@@ -38,6 +40,8 @@ import voice.core.common.DispatcherProvider
 import voice.core.data.folders.AudiobookFolders
 import voice.core.data.folders.DocumentFileWithUri
 import voice.core.data.folders.FolderType
+import voice.core.data.repo.ListeningStatsRepo
+import voice.core.data.repo.ListeningSummary
 import voice.core.data.supporter.SupporterBadge
 import voice.core.data.supporter.SupporterStatus
 import voice.core.data.supporter.SupporterStatusStore
@@ -96,6 +100,11 @@ class SettingsViewModelTest {
     mockk<AudioSiloAccount>(relaxUnitFun = true) {
       every { serverName } returns flowOf(null)
     }
+  private val listeningStatsRepo =
+    mockk<ListeningStatsRepo>(relaxUnitFun = true) {
+      every { sessions() } returns flowOf(emptyList())
+      coEvery { summary(any(), any()) } returns ListeningSummary(Duration.ZERO, 0, emptyList())
+    }
   private val supporterStatusStore = MemoryDataStore(SupporterStatus())
   private val analytics = mockk<Analytics>(relaxUnitFun = true)
   private val dynamicColorAvailability =
@@ -132,6 +141,7 @@ class SettingsViewModelTest {
       dispatcherProvider =
         DispatcherProvider(scope.coroutineContext, scope.coroutineContext, scope.coroutineContext),
       audioSiloAccount = audioSiloAccount,
+      listeningStatsRepo = listeningStatsRepo,
       analytics = analytics,
     )
 

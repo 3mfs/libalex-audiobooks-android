@@ -75,3 +75,26 @@ internal class AudioSiloSyncedBookmarksStore(
     ),
   )
 }
+
+@Serializable
+internal data class AudioSiloSyncedHistoryState(
+  val lastPushedEndedAtMillis: Long = 0L,
+  val importedServerIds: Set<Long> = emptySet(),
+)
+
+@SingleIn(AppScope::class)
+internal class AudioSiloSyncedHistoryStore(
+  store: DataStore<AudioSiloSyncedHistoryState>,
+) : DataStore<AudioSiloSyncedHistoryState> by store {
+
+  @Inject
+  constructor(
+    factory: VoiceDataStoreFactory,
+  ) : this(
+    factory.create(
+      AudioSiloSyncedHistoryState.serializer(),
+      AudioSiloSyncedHistoryState(),
+      "audiosiloSyncedHistory",
+    ),
+  )
+}

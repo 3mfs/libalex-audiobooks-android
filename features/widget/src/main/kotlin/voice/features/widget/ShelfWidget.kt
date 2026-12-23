@@ -76,15 +76,6 @@ class ShelfWidget : GlanceAppWidget() {
   }
 }
 
-/** Each slot keeps its shape, so covers change shape as they move along, like books on a shelf. */
-private val SlotShapes =
-  listOf(
-    WidgetShape.Cookie9,
-    WidgetShape.Clover,
-    WidgetShape.Arch,
-    WidgetShape.Sunny,
-    WidgetShape.Pentagon,
-  )
 
 @Composable
 internal fun ShelfContent(
@@ -144,9 +135,9 @@ private fun ShelfGrid(
           val index = row * columns + column
           val item = books.getOrNull(index)
           if (item != null) {
-            ShelfCover(item, SlotShapes[index], slot, images, actions)
+            ShelfCover(item, WidgetShape.Square, slot, images, actions)
           } else {
-            EmptySlot(SlotShapes[index], slot, images, actions)
+            EmptySlot(WidgetShape.Square, slot, images, actions)
           }
         }
       }
@@ -199,9 +190,9 @@ private fun ShelfRow(
           horizontalAlignment = Alignment.CenterHorizontally,
         ) {
           if (item == null) {
-            EmptySlot(SlotShapes[index], coverSize, images, actions)
+            EmptySlot(WidgetShape.Square, coverSize, images, actions)
           } else {
-            ShelfCover(item, SlotShapes[index], coverSize, images, actions)
+            ShelfCover(item, WidgetShape.Square, coverSize, images, actions)
           }
           if (withDetails && item != null) {
             Spacer(GlanceModifier.height(4.dp))

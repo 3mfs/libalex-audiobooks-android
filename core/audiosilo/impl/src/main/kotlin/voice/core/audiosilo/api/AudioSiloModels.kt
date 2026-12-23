@@ -183,3 +183,20 @@ internal data class AudioSiloListeningSyncEvent(
   @SerialName("started_at") val startedAt: String,
   @SerialName("ended_at") val endedAt: String,
 )
+
+@Serializable
+internal data class AudioSiloHistoryPage(
+  val history: List<AudioSiloHistoryEntry> = emptyList(),
+  @SerialName("next_cursor") val nextCursor: String? = null,
+)
+
+@Serializable
+internal data class AudioSiloHistoryEntry(
+  val id: Long,
+  @SerialName("library_id") val libraryId: Long,
+  val path: String,
+  @SerialName("from_pos") val fromPos: Double = 0.0,
+  @SerialName("to_pos") val toPos: Double = 0.0,
+  @SerialName("started_at") val startedAt: String = "",
+  @SerialName("ended_at") val endedAt: String = "",
+)
