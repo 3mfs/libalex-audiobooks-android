@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import voice.core.audiosilo.AudioSiloBookEdit
+import voice.core.audiosilo.AudioSiloCharacter
 import voice.core.audiosilo.AudioSiloDownloadState
 import voice.core.audiosilo.AudioSiloDownloads
 import voice.core.audiosilo.AudioSiloEdit
@@ -26,6 +27,7 @@ class AudioSiloServerLibrary
 internal constructor(
   private val audioSiloSync: AudioSiloSync,
   private val bookUpdate: AudioSiloBookUpdate,
+  characterCache: AudioSiloCharacterCache,
   accountStore: AudioSiloAccountStore,
   downloads: AudioSiloDownloads,
   bookRepository: BookRepository,
@@ -34,6 +36,8 @@ internal constructor(
   override val syncing: StateFlow<Boolean> = audioSiloSync.syncing
 
   override val reachability: StateFlow<AudioSiloReachability> = audioSiloSync.reachability
+
+  override val characters: StateFlow<List<AudioSiloCharacter>> = characterCache.characters
 
   override val unavailableBooks: Flow<Set<BookId>> =
     combine(

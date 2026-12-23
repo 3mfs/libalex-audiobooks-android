@@ -13,14 +13,26 @@ sealed interface BookSearchViewState {
   data class Idle(val recentSearches: List<String>?) : BookSearchViewState
 
   data class Results(
-    val topResult: SearchResultViewState,
+    val topResult: SearchResultViewState?,
     val topResultPlaying: Boolean,
     val groups: List<SearchGroupViewState>,
     val otherResults: List<SearchResultViewState>,
+    val characters: List<SearchCharacterViewState> = emptyList(),
   ) : BookSearchViewState
 
   data class NoResults(val query: String) : BookSearchViewState
 }
+
+@Immutable
+data class SearchCharacterViewState(
+  val id: String,
+  val bookId: BookId,
+  val bookTitle: String,
+  val bookCover: String?,
+  val name: String,
+  val role: String?,
+  val description: String?,
+)
 
 @Immutable
 data class SearchGroupViewState(

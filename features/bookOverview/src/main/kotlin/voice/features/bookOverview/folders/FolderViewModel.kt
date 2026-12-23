@@ -105,7 +105,7 @@ class FolderViewModel(
   }
 
   fun onBookClick(bookId: BookId) {
-    navigator.goTo(Destination.Playback(bookId))
+    navigator.goTo(Destination.BookDetails(bookId))
   }
 
   fun onBookLongClick(bookId: BookId) {

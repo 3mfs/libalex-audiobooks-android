@@ -163,7 +163,7 @@ private fun AuthorScreen(
             start = horizontalPadding,
             end = horizontalPadding,
             top = 8.dp,
-            bottom = 24.dp,
+            bottom = 24.dp + voice.core.ui.LocalMiniplayerBottomPadding.current,
           ),
       ) {
         item(key = "header") {
@@ -261,7 +261,9 @@ private fun Portrait(
   val colors = MaterialTheme.colorScheme
   Box(
     modifier =
-      modifier.clip(MaterialShapes.Cookie12Sided.toShape()).background(colors.secondaryContainer),
+      modifier
+        .clip(androidx.compose.foundation.shape.CircleShape)
+        .background(colors.secondaryContainer),
     contentAlignment = Alignment.Center,
   ) {
     Icon(

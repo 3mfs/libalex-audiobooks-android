@@ -14,6 +14,9 @@ interface AudioSiloLibrary {
 
   val libraries: Flow<List<AudioSiloPickedLibrary>>
 
+  val characters: Flow<List<AudioSiloCharacter>>
+    get() = kotlinx.coroutines.flow.flowOf(emptyList())
+
   fun sync(force: Boolean = false)
 
   suspend fun updateBook(
@@ -51,3 +54,15 @@ enum class AudioSiloReachability {
   Reachable,
   Unreachable,
 }
+
+data class AudioSiloCharacter(
+  val bookId: BookId,
+  val bookTitle: String,
+  val bookCover: String?,
+  val id: String,
+  val name: String,
+  val role: String?,
+  val description: String?,
+  val aliases: List<String> = emptyList(),
+  val revealChapter: Int? = null,
+)

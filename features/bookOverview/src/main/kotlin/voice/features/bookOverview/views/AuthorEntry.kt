@@ -191,6 +191,7 @@ internal fun authorName(author: AuthorEntryViewState): String =
   author.name ?: stringResource(StringsR.string.library_no_author)
 
 // "No author" is Voice's own words, not the book's
+@Composable
 internal fun TextStyle.nameText(name: String?): TextStyle = if (name != null) bookText() else this
 
 @Composable

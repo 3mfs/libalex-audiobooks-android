@@ -35,15 +35,24 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -68,6 +77,7 @@ import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.toPath as toAndroidPath
 import voice.core.strings.R as StringsR
+import voice.core.ui.AppFont
 import voice.core.ui.CheckBadge
 import voice.core.ui.MorphShape
 import voice.core.ui.R as UiR
@@ -82,11 +92,13 @@ internal fun AppearanceSection(
   themeColorScheme: ThemeColorScheme,
   pureBlack: Boolean,
   coverColors: Boolean,
+  appFont: AppFont = AppFont.Quicksand,
   dynamicColorAvailable: Boolean,
   onThemeModeSelect: (ThemeMode) -> Unit,
   onThemeColorSchemeSelect: (ThemeColorScheme) -> Unit,
   onPureBlackToggle: () -> Unit,
   onCoverColorsToggle: () -> Unit,
+  onAppFontSelect: (AppFont) -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
   // a stored dynamic scheme falls back to Voice blue where it's not supported, so that's what shows
@@ -127,12 +139,7 @@ internal fun AppearanceSection(
           checked = pureBlack,
           onCheckedChange = { onPureBlackToggle() },
           leading = {
-            ShapedIcon(
-              icon = UiR.drawable.ic_contrast,
-              shape = MaterialShapes.Cookie12Sided,
-              containerColor = MaterialTheme.colorScheme.primary,
-              contentColor = MaterialTheme.colorScheme.onPrimary,
-            )
+            SettingsRowIcon(UiR.drawable.ic_contrast)
           },
           summary = {
             Text(stringResource(StringsR.string.settings_appearance_pure_black_summary))
@@ -164,20 +171,71 @@ internal fun AppearanceSection(
         checked = coverColors,
         onCheckedChange = { onCoverColorsToggle() },
         leading = {
-          ShapedIcon(
-            icon = UiR.drawable.ic_palette,
-            shape = MaterialShapes.Flower,
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-          )
+          SettingsRowIcon(UiR.drawable.ic_palette)
         },
         summary = {
           Text(stringResource(StringsR.string.settings_appearance_cover_colors_summary))
         },
       )
+      Spacer(Modifier.height(16.dp))
+      SectionLabel(stringResource(StringsR.string.settings_appearance_font_title))
+      FontDropdown(
+        appFont = appFont,
+        onSelect = onAppFontSelect,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+      )
     }
   }
 }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FontDropdown(
+  appFont: AppFont,
+  onSelect: (AppFont) -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  var expanded by remember { mutableStateOf(false) }
+  ExposedDropdownMenuBox(
+    expanded = expanded,
+    onExpandedChange = { expanded = !expanded },
+    modifier = modifier,
+  ) {
+    OutlinedTextField(
+      value = appFontLabel(appFont),
+      onValueChange = {},
+      readOnly = true,
+      singleLine = true,
+      trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+      colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
+      modifier =
+        Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
+    )
+    DropdownMenu(
+      expanded = expanded,
+      onDismissRequest = { expanded = false },
+      modifier = Modifier.exposedDropdownSize(),
+    ) {
+      AppFont.entries.forEach { font ->
+        DropdownMenuItem(
+          text = { Text(appFontLabel(font)) },
+          onClick = {
+            expanded = false
+            onSelect(font)
+          },
+        )
+      }
+    }
+  }
+}
+
+@Composable
+private fun appFontLabel(appFont: AppFont): String =
+  when (appFont) {
+    AppFont.Quicksand -> stringResource(StringsR.string.settings_appearance_font_quicksand)
+    AppFont.Montserrat -> stringResource(StringsR.string.settings_appearance_font_montserrat)
+    AppFont.Default -> stringResource(StringsR.string.settings_appearance_font_default)
+  }
 
 @Composable
 private fun SectionLabel(text: String) {

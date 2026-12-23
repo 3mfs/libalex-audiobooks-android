@@ -1,8 +1,5 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 package voice.features.settings.views
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,29 +7,24 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.retain.retain
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -46,17 +38,12 @@ import dev.zacsweers.metro.IntoSet
 import dev.zacsweers.metro.Provides
 import voice.core.common.rootGraphAs
 import voice.core.strings.R as StringsR
-import voice.core.ui.AuroraBackground
 import voice.core.ui.ConfettiState
-import voice.core.ui.EntranceState
 import voice.core.ui.MaxContentWidth
 import voice.core.ui.R as UiR
 import voice.core.ui.VoiceTheme
-import voice.core.ui.entrance
 import voice.core.ui.plus
-import voice.core.ui.rememberAnimationClock
 import voice.core.ui.rememberConfettiState
-import voice.core.ui.rememberEntranceState
 import voice.features.settings.SettingsListener
 import voice.features.settings.SettingsViewEffect
 import voice.features.settings.SettingsViewModel
@@ -83,22 +70,12 @@ private fun Settings(
   confetti: ConfettiState = rememberConfettiState(),
   snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
-  val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-  val clock = rememberAnimationClock(running = true)
-  var entered by rememberSaveable { mutableStateOf(false) }
-  // the sections float in once the settings are read
-  val entrance = if (viewState != null) rememberEntranceState(animate = !entered) else null
-  LaunchedEffect(entrance) { if (entrance != null) entered = true }
+  val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
   Box(Modifier.fillMaxSize()) {
-    AuroraBackground(
-      clock = { clock.value },
-      showStars = false,
-      modifier = Modifier.fillMaxSize(),
-    )
     Scaffold(
       modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-      containerColor = Color.Transparent,
-      contentColor = MaterialTheme.colorScheme.onSurface,
+      containerColor = MaterialTheme.colorScheme.background,
+      contentColor = MaterialTheme.colorScheme.onBackground,
       snackbarHost = {
         SnackbarHost(hostState = snackbarHostState)
       },
@@ -112,12 +89,12 @@ private fun Settings(
       LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding =
-          contentPadding + PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+          contentPadding +
+            PaddingValues(bottom = 24.dp + voice.core.ui.LocalMiniplayerBottomPadding.current),
         horizontalAlignment = Alignment.CenterHorizontally,
       ) {
-        if (viewState != null && entrance != null) {
-          sections(viewState, listener, confetti, entrance)
+        if (viewState != null) {
+          sections(viewState, listener, confetti)
         }
       }
     }
@@ -128,19 +105,23 @@ private fun LazyListScope.sections(
   viewState: SettingsViewState,
   listener: SettingsListener,
   confetti: ConfettiState,
-  entrance: EntranceState,
 ) {
-  var index = 0
+  var first = true
   fun section(
     key: String,
     content: @Composable (Modifier) -> Unit,
   ) {
-    // the entrance is over by the time later sections are scrolled to, so they share the last delay
-    val entranceIndex = minOf(index++, 6)
+    val showDivider = !first
+    first = false
     item(key = key) {
-      content(
-        Modifier.widthIn(max = MaxContentWidth).fillMaxWidth().entrance(entrance, entranceIndex),
-      )
+      val sectionModifier = Modifier.widthIn(max = MaxContentWidth).fillMaxWidth()
+      if (showDivider) {
+        HorizontalDivider(
+          modifier = sectionModifier,
+          color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5F),
+        )
+      }
+      content(sectionModifier)
     }
   }
   section("library") { modifier ->
@@ -162,14 +143,6 @@ private fun LazyListScope.sections(
       onClick = listener::openListeningStats,
     )
   }
-  section("support") { modifier ->
-    SupportCard(
-      modifier = modifier,
-      badge = viewState.supporterBadge,
-      supporterSince = viewState.supporterSince,
-      onClick = listener::openSupportVoice,
-    )
-  }
   section("appearance") { modifier ->
     AppearanceSection(
       modifier = modifier,
@@ -177,11 +150,13 @@ private fun LazyListScope.sections(
       themeColorScheme = viewState.themeColorScheme,
       pureBlack = viewState.pureBlack,
       coverColors = viewState.coverColors,
+      appFont = viewState.appFont,
       dynamicColorAvailable = viewState.dynamicColorAvailable,
       onThemeModeSelect = listener::setThemeMode,
       onThemeColorSchemeSelect = listener::setThemeColorScheme,
       onPureBlackToggle = listener::togglePureBlack,
       onCoverColorsToggle = listener::toggleCoverColors,
+      onAppFontSelect = listener::setAppFont,
     )
   }
   section("listening") { modifier ->
@@ -219,6 +194,14 @@ private fun LazyListScope.sections(
       onAnalyticsToggle = listener::toggleAnalytics,
     )
   }
+  section("support") { modifier ->
+    SupportCard(
+      modifier = modifier,
+      badge = viewState.supporterBadge,
+      supporterSince = viewState.supporterSince,
+      onClick = listener::openSupportVoice,
+    )
+  }
   section("about") { modifier ->
     AboutFooter(
       modifier = modifier,
@@ -242,12 +225,9 @@ private fun SettingsTopBar(
   scrollBehavior: TopAppBarScrollBehavior,
   onClose: () -> Unit,
 ) {
-  LargeFlexibleTopAppBar(
+  TopAppBar(
     title = {
       Text(stringResource(StringsR.string.settings_action_open))
-    },
-    subtitle = {
-      Text(stringResource(StringsR.string.settings_subtitle))
     },
     navigationIcon = {
       IconButton(onClick = onClose) {
@@ -257,11 +237,6 @@ private fun SettingsTopBar(
         )
       }
     },
-    colors =
-      TopAppBarDefaults.topAppBarColors(
-        containerColor = Color.Transparent,
-        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-      ),
     scrollBehavior = scrollBehavior,
   )
 }

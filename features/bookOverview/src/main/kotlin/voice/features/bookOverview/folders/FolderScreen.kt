@@ -157,7 +157,13 @@ fun FolderScreen(folderId: String) {
         }
       } else {
         LazyColumn(
-          contentPadding = PaddingValues(horizontal = horizontalPadding, vertical = 12.dp),
+          contentPadding =
+            PaddingValues(
+              start = horizontalPadding,
+              end = horizontalPadding,
+              top = 12.dp,
+              bottom = 12.dp + voice.core.ui.LocalMiniplayerBottomPadding.current,
+            ),
           verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
           itemsIndexed(

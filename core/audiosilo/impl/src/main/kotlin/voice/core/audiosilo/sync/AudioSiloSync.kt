@@ -57,6 +57,7 @@ internal class AudioSiloSync(
   private val progressSync: AudioSiloProgressSync,
   private val bookmarkSync: AudioSiloBookmarkSync,
   private val historySync: AudioSiloHistorySync,
+  private val characterCache: AudioSiloCharacterCache,
   dispatcherProvider: DispatcherProvider,
 ) {
 
@@ -142,6 +143,8 @@ internal class AudioSiloSync(
     }
 
     val _ = runCatching { historySync.sync(account) }
+
+    val _ = runCatching { characterCache.refresh(api, syncedBooks) }
   }
 
   private suspend fun fetchAllBookmarks(api: AudioSiloApi): List<AudioSiloBookmark> {

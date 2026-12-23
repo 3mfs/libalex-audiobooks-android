@@ -2,6 +2,7 @@ package voice.features.settings
 
 import java.time.LocalTime
 import kotlin.time.Duration
+import voice.core.ui.AppFont
 import voice.core.ui.ThemeColorScheme
 import voice.core.ui.ThemeMode
 
@@ -15,6 +16,8 @@ interface SettingsListener {
   fun togglePureBlack()
 
   fun toggleCoverColors()
+
+  fun setAppFont(appFont: AppFont)
 
   fun setUseGrid(useGrid: Boolean)
 
@@ -68,6 +71,8 @@ interface SettingsListener {
         override fun togglePureBlack() {}
 
         override fun toggleCoverColors() {}
+
+        override fun setAppFont(appFont: AppFont) {}
 
         override fun setUseGrid(useGrid: Boolean) {}
 

@@ -35,6 +35,12 @@ internal interface AudioSiloApi {
     @Query("path") path: String,
   ): AudioSiloChaptersResponse
 
+  @GET("api/v1/libraries/{id}/meta")
+  suspend fun meta(
+    @Path("id") libraryId: Long,
+    @Query("path") path: String,
+  ): AudioSiloMetaResponse
+
   @GET("api/v1/me/progress") suspend fun allProgress(): AudioSiloProgressListResponse
 
   @PUT("api/v1/libraries/{id}/progress")

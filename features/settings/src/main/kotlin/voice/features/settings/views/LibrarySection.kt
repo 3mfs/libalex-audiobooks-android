@@ -100,12 +100,7 @@ internal fun LibrarySection(
             }
           },
         ) {
-          ShapedIcon(
-            icon = UiR.drawable.ic_folder,
-            shape = MaterialShapes.Cookie6Sided,
-            containerColor = MaterialTheme.colorScheme.tertiary,
-            contentColor = MaterialTheme.colorScheme.onTertiary,
-          )
+          SettingsRowIcon(UiR.drawable.ic_folder)
         }
       },
       summary = { FolderNames(folderNames) },
@@ -366,12 +361,7 @@ private fun AudioSiloRow(
     title = stringResource(StringsR.string.audiosilo_title),
     onClick = onClick,
     leading = {
-      ShapedIcon(
-        icon = UiR.drawable.ic_dns,
-        shape = MaterialShapes.Cookie6Sided,
-        containerColor = MaterialTheme.colorScheme.tertiary,
-        contentColor = MaterialTheme.colorScheme.onTertiary,
-      )
+      SettingsRowIcon(UiR.drawable.ic_dns)
     },
     summary = {
       if (server != null) {

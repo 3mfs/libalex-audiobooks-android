@@ -89,7 +89,7 @@ internal fun ListBookRow(
           modifier =
             Modifier.padding(end = 8.dp)
               .size(PartWidth)
-              .background(colors.primary, MaterialShapes.Cookie9Sided.toShape()),
+              .background(colors.primary, androidx.compose.foundation.shape.CircleShape),
           contentAlignment = Alignment.Center,
         ) {
           NowPlayingBars(playing = playing, color = colors.onPrimary)

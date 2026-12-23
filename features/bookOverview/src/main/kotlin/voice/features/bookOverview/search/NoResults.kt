@@ -60,7 +60,10 @@ internal fun NoResults(
     Box(
       modifier =
         Modifier.size(128.dp)
-          .background(MaterialTheme.colorScheme.tertiaryContainer, MaterialShapes.Flower.toShape()),
+          .background(
+            MaterialTheme.colorScheme.tertiaryContainer,
+            androidx.compose.foundation.shape.CircleShape,
+          ),
       contentAlignment = Alignment.Center,
     ) {
       Icon(

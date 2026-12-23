@@ -6,6 +6,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import voice.core.data.repo.ListeningSummary
 import voice.core.data.supporter.SupporterBadge
+import voice.core.ui.AppFont
 import voice.core.ui.ThemeColorScheme
 import voice.core.ui.ThemeMode
 
@@ -14,6 +15,7 @@ data class SettingsViewState(
   val themeColorScheme: ThemeColorScheme,
   val pureBlack: Boolean,
   val coverColors: Boolean,
+  val appFont: AppFont = AppFont.Quicksand,
   val dynamicColorAvailable: Boolean,
   val seekTime: Duration,
   val autoRewind: Duration,

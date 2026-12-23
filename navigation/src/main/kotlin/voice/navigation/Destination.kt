@@ -18,6 +18,12 @@ sealed interface Destination {
   }
 
   @Serializable
+  data class BookDetails(val bookId: BookId) : Compose {
+    override val trackingName: String
+      get() = "BookDetails"
+  }
+
+  @Serializable
   data class Bookmarks(
     val bookId: BookId,
     /** Opens the editor for this bookmark, e.g. to add a note right after saving it. */

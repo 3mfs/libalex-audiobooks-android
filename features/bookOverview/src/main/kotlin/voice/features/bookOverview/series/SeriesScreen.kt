@@ -159,7 +159,7 @@ private fun SeriesScreen(
             start = horizontalPadding,
             end = horizontalPadding,
             top = 8.dp,
-            bottom = 24.dp,
+            bottom = 24.dp + voice.core.ui.LocalMiniplayerBottomPadding.current,
           ),
       ) {
         item(key = "header") {

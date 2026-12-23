@@ -42,6 +42,7 @@ import voice.app.navigation.BottomSheetSceneStrategy
 import voice.app.navigation.NavEntryResolver
 import voice.app.navigation.OverlaySceneStrategy
 import voice.app.navigation.StartDestinationProvider
+import androidx.compose.ui.unit.dp
 import voice.core.analytics.api.Analytics
 import voice.core.common.rootGraphAs
 import voice.core.data.repo.BookRepository
@@ -49,9 +50,11 @@ import voice.core.data.store.CurrentBookStore
 import voice.core.logging.api.Logger
 import voice.core.playback.PlayerController
 import voice.core.playback.playstate.PlayStateManager
+import voice.core.ui.AppFontStore
 import voice.core.ui.CoverColorsStore
 import voice.core.ui.CoverSeedColors
 import voice.core.ui.LocalCoverSeedColors
+import voice.core.ui.LocalMiniplayerBottomPadding
 import voice.core.ui.LocalPlayerDrag
 import voice.core.ui.LocalSharedTransitionScope
 import voice.core.ui.LocalSharesCovers
@@ -92,6 +95,8 @@ class MainActivity : AppCompatActivity() {
 
   @Inject private lateinit var coverColorsStore: CoverColorsStore
 
+  @Inject private lateinit var appFontStore: AppFontStore
+
   @Inject private lateinit var coverSeedColors: CoverSeedColors
 
   @Inject private lateinit var currentBookStore: CurrentBookStore
@@ -126,6 +131,7 @@ class MainActivity : AppCompatActivity() {
       val themeColorScheme = themeColorSchemeStore.data.collectAsState(initial = null).value
       val pureBlack = pureBlackStore.data.collectAsState(initial = null).value
       val coverColors = coverColorsStore.data.collectAsState(initial = null).value
+      val appFont = appFontStore.data.collectAsState(initial = null).value
       val coverSeedColorsRestored =
         produceState(initialValue = false) {
             coverSeedColors.restore()
@@ -137,6 +143,7 @@ class MainActivity : AppCompatActivity() {
           themeColorScheme == null ||
           pureBlack == null ||
           coverColors == null ||
+          appFont == null ||
           !coverSeedColorsRestored
       ) {
         return@setContent
@@ -146,6 +153,7 @@ class MainActivity : AppCompatActivity() {
         themeMode = themeMode,
         themeColorScheme = themeColorScheme,
         pureBlack = pureBlack,
+        appFont = appFont,
       ) {
         val bottomSheetStrategy = remember { BottomSheetSceneStrategy<Destination.Compose>() }
         val dialogStrategy = remember { DialogSceneStrategy<Destination.Compose>() }
@@ -154,6 +162,9 @@ class MainActivity : AppCompatActivity() {
         val windowWidth = LocalWindowInfo.current.containerSize.width
         val playerDrag = remember { PlayerDrag() }
         var miniplayerSuppressed by remember { mutableStateOf(false) }
+        val hasCurrentBook = remember { currentBookStore.data }.collectAsState(initial = null).value != null
+        val showMiniplayer =
+          !miniplayerSuppressed && backStack.lastOrNull()?.showsMiniplayer() == true
 
         // lets the smoke tests find controls by their test tag
         SharedTransitionLayout(Modifier.semantics { testTagsAsResourceId = true }) {
@@ -165,6 +176,8 @@ class MainActivity : AppCompatActivity() {
             LocalSplashScreenHolds provides splashScreenHolds,
             LocalPlayerDrag provides playerDrag,
             LocalSuppressMiniplayer provides { miniplayerSuppressed = it },
+            LocalMiniplayerBottomPadding provides
+              if (showMiniplayer && hasCurrentBook) 104.dp else 0.dp,
           ) {
             Box(Modifier.fillMaxSize()) {
               NavDisplay(
@@ -210,8 +223,6 @@ class MainActivity : AppCompatActivity() {
                   navEntryResolver.create(key)
                 },
               )
-              val showMiniplayer =
-                !miniplayerSuppressed && backStack.lastOrNull()?.showsMiniplayer() == true
               MiniplayerOverlay(
                 currentBookStore = currentBookStore,
                 bookRepository = bookRepository,

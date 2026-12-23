@@ -43,6 +43,8 @@ import voice.core.ui.GridMode
 import voice.core.ui.GridModeStore
 import voice.core.ui.PureBlackStore
 import voice.core.ui.ThemeColorScheme
+import voice.core.ui.AppFont
+import voice.core.ui.AppFontStore
 import voice.core.ui.ThemeColorSchemeStore
 import voice.core.ui.ThemeMode
 import voice.core.ui.ThemeModeStore
@@ -56,6 +58,7 @@ class SettingsViewModel(
   private val themeColorSchemeStore: ThemeColorSchemeStore,
   private val pureBlackStore: PureBlackStore,
   private val coverColorsStore: CoverColorsStore,
+  private val appFontStore: AppFontStore,
   private val autoRewindAmountStore: AutoRewindAmountStore,
   private val seekTimeStore: SeekTimeStore,
   private val lockScreenSliderStore: LockScreenSliderStore,
@@ -96,6 +99,7 @@ class SettingsViewModel(
       .value
     val pureBlack = remember { pureBlackStore.data }.collectAsState(initial = null).value
     val coverColors = remember { coverColorsStore.data }.collectAsState(initial = null).value
+    val appFont = remember { appFontStore.data }.collectAsState(initial = null).value
     val autoRewindAmount = remember {
       autoRewindAmountStore.data
     }
@@ -159,6 +163,7 @@ class SettingsViewModel(
         themeColorScheme == null ||
         pureBlack == null ||
         coverColors == null ||
+        appFont == null ||
         autoRewindAmount == null ||
         seekTime == null ||
         lockScreenSlider == null ||
@@ -178,6 +183,7 @@ class SettingsViewModel(
       themeColorScheme = themeColorScheme,
       pureBlack = pureBlack,
       coverColors = coverColors,
+      appFont = appFont,
       dynamicColorAvailable = dynamicColorAvailable,
       seekTime = seekTime,
       autoRewind = autoRewindAmount,
@@ -259,6 +265,12 @@ class SettingsViewModel(
   override fun toggleCoverColors() {
     mainScope.launch {
       coverColorsStore.updateData { !it }
+    }
+  }
+
+  override fun setAppFont(appFont: AppFont) {
+    mainScope.launch {
+      appFontStore.updateData { appFont }
     }
   }
 

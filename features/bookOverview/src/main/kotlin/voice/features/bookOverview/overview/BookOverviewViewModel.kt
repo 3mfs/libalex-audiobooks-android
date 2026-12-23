@@ -476,7 +476,7 @@ class BookOverviewViewModel(
   }
 
   fun onBookClick(id: BookId) {
-    navigator.goTo(Destination.Playback(id))
+    navigator.goTo(Destination.BookDetails(id))
   }
 
   fun onBookLongClick(id: BookId) {

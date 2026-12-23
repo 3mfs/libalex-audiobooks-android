@@ -1,7 +1,5 @@
 package voice.features.settings.views
 
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -12,10 +10,8 @@ import kotlin.time.Duration
 import voice.core.data.repo.ListeningSummary
 import voice.core.strings.R as StringsR
 import voice.core.ui.R as UiR
-import voice.core.ui.ShapedIcon
 import voice.core.ui.formatTime
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun ListeningStatsSection(
   summary: ListeningSummary?,
@@ -25,18 +21,13 @@ internal fun ListeningStatsSection(
   SettingsIsland(
     modifier = modifier,
     title = stringResource(StringsR.string.listening_stats_title),
-    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+    containerColor = MaterialTheme.colorScheme.background,
   ) {
     IslandRow(
       title = stringResource(StringsR.string.listening_stats_all_time),
       onClick = onClick,
       leading = {
-        ShapedIcon(
-          icon = UiR.drawable.ic_analytics,
-          shape = MaterialShapes.Cookie6Sided,
-          containerColor = MaterialTheme.colorScheme.secondaryContainer,
-          contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        )
+        SettingsRowIcon(UiR.drawable.ic_analytics)
       },
       summary = {
         val text =

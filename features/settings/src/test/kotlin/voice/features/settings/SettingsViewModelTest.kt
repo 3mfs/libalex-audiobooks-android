@@ -60,6 +60,8 @@ import voice.core.ui.GridCount
 import voice.core.ui.GridMode
 import voice.core.ui.GridModeStore
 import voice.core.ui.PureBlackStore
+import voice.core.ui.AppFont
+import voice.core.ui.AppFontStore
 import voice.core.ui.ThemeColorScheme
 import voice.core.ui.ThemeColorSchemeStore
 import voice.core.ui.ThemeMode
@@ -74,6 +76,7 @@ class SettingsViewModelTest {
   private val themeColorSchemeStore = MemoryDataStore(ThemeColorScheme.VoiceBlue)
   private val pureBlackStore = MemoryDataStore(false)
   private val coverColorsStore = MemoryDataStore(true)
+  private val appFontStore = MemoryDataStore(AppFont.Quicksand)
   private val autoRewindAmountStore = MemoryDataStore(10.seconds)
   private val seekTimeStore = MemoryDataStore(30.seconds)
   private val lockScreenSliderStore = MemoryDataStore(true)
@@ -123,6 +126,7 @@ class SettingsViewModelTest {
       themeColorSchemeStore = ThemeColorSchemeStore(themeColorSchemeStore),
       pureBlackStore = PureBlackStore(pureBlackStore),
       coverColorsStore = CoverColorsStore(coverColorsStore),
+      appFontStore = AppFontStore(appFontStore),
       autoRewindAmountStore = AutoRewindAmountStore(autoRewindAmountStore),
       seekTimeStore = SeekTimeStore(seekTimeStore),
       lockScreenSliderStore = LockScreenSliderStore(lockScreenSliderStore),

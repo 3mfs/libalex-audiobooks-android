@@ -132,7 +132,7 @@ class SeriesViewModel(
   }
 
   internal fun onBookClick(id: BookId) {
-    navigator.goTo(Destination.Playback(id))
+    navigator.goTo(Destination.BookDetails(id))
   }
 
   internal fun onBookLongClick(id: BookId) {

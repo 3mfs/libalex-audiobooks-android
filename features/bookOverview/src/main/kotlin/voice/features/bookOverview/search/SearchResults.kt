@@ -43,6 +43,8 @@ import androidx.compose.ui.unit.dp
 import java.text.NumberFormat
 import voice.core.data.BookCategory
 import voice.core.data.BookId
+import voice.core.ui.LocalMiniplayerBottomPadding
+import voice.core.ui.plus
 import voice.core.search.BookSearchField
 import voice.core.strings.R as StringsR
 import voice.core.ui.PlayButton
@@ -66,18 +68,21 @@ internal fun SearchResults(
 ) {
   LazyColumn(
     modifier = modifier,
-    contentPadding = contentPadding,
+    contentPadding = contentPadding + PaddingValues(bottom = LocalMiniplayerBottomPadding.current),
     verticalArrangement = Arrangement.spacedBy(2.dp),
   ) {
-    item(key = viewState.topResult.id.value, contentType = "topResult") {
-      TopResult(
-        result = viewState.topResult,
-        playing = viewState.topResultPlaying,
-        onClick = { listener.onBookClick(viewState.topResult.id) },
-        onLongClick = { listener.onBookLongClick(viewState.topResult.id) },
-        onPlayClick = { listener.onPlayClick(viewState.topResult.id) },
-        modifier = Modifier.animateItem().padding(bottom = 10.dp),
-      )
+    val topResult = viewState.topResult
+    if (topResult != null) {
+      item(key = topResult.id.value, contentType = "topResult") {
+        TopResult(
+          result = topResult,
+          playing = viewState.topResultPlaying,
+          onClick = { listener.onBookClick(topResult.id) },
+          onLongClick = { listener.onBookLongClick(topResult.id) },
+          onPlayClick = { listener.onPlayClick(topResult.id) },
+          modifier = Modifier.animateItem().padding(bottom = 10.dp),
+        )
+      }
     }
     itemsIndexed(
       items = viewState.groups,
@@ -92,6 +97,7 @@ internal fun SearchResults(
         modifier = Modifier.animateItem().padding(bottom = if (last) 10.dp else 0.dp),
       )
     }
+    val mergedCount = viewState.otherResults.size + viewState.characters.size
     itemsIndexed(
       items = viewState.otherResults,
       key = { _, result -> result.id.value },
@@ -99,11 +105,78 @@ internal fun SearchResults(
     ) { index, result ->
       SearchResultRow(
         result = result,
-        shape = segmentedShape(index, viewState.otherResults.size),
+        shape = segmentedShape(index, mergedCount),
         onClick = { listener.onBookClick(result.id) },
         onLongClick = { listener.onBookLongClick(result.id) },
         modifier = Modifier.animateItem(),
       )
+    }
+    itemsIndexed(
+      items = viewState.characters,
+      key = { index, ch -> "char-${ch.bookId.value}-${ch.id}-$index" },
+      contentType = { _, _ -> "character" },
+    ) { index, character ->
+      CharacterRow(
+        character = character,
+        shape = segmentedShape(viewState.otherResults.size + index, mergedCount),
+        onClick = { listener.onBookClick(character.bookId) },
+        modifier = Modifier.animateItem(),
+      )
+    }
+  }
+}
+
+@Composable
+private fun CharacterRow(
+  character: SearchCharacterViewState,
+  shape: Shape,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val colors = MaterialTheme.colorScheme
+  Surface(
+    onClick = onClick,
+    modifier = modifier.fillMaxWidth(),
+    shape = shape,
+    color = colors.surfaceBright,
+  ) {
+    Row(
+      modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      BookCover(
+        bookId = character.bookId,
+        cover = character.bookCover,
+        finished = false,
+        modifier = Modifier.size(48.dp),
+      )
+      Spacer(Modifier.width(12.dp))
+      Column(Modifier.weight(1F), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        val heading =
+          if (character.role != null) "${character.name} · ${character.role}" else character.name
+        Text(
+          text = heading,
+          style = MaterialTheme.typography.titleSmall,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+          text = character.bookTitle,
+          style = MaterialTheme.typography.labelMedium,
+          color = colors.primary,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
+        if (character.description != null) {
+          Text(
+            text = character.description,
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.onSurfaceVariant,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+          )
+        }
+      }
     }
   }
 }

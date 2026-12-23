@@ -4,6 +4,10 @@
     android:viewportWidth="24"
     android:viewportHeight="24"
     android:autoMirrored="true">
-    <path android:fillColor="@android:color/black"
-        android:pathData="M14,18L8,12l6-6l1.4,1.4L10.8,12l4.6,4.6L14,18Z"/>
+    <path
+        android:pathData="m15 18-6-6 6-6"
+        android:strokeColor="@android:color/black"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
 </vector>

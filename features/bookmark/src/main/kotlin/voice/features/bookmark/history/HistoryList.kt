@@ -437,7 +437,7 @@ private fun HistoryEmpty(modifier: Modifier = Modifier) {
     Box(
       modifier =
         Modifier.size(120.dp)
-          .background(colors.secondaryContainer, MaterialShapes.Cookie12Sided.toShape()),
+          .background(colors.secondaryContainer, androidx.compose.foundation.shape.CircleShape),
       contentAlignment = Alignment.Center,
     ) {
       Icon(

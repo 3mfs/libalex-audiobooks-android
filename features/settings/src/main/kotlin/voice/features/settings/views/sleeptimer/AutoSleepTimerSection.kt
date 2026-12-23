@@ -54,7 +54,10 @@ import voice.core.ui.ThemeColorScheme
 import voice.core.ui.VoiceTheme
 import voice.core.ui.rememberAnimationClock
 import voice.features.settings.SettingsViewState
+import voice.features.settings.views.IslandContentPadding
 import voice.features.settings.views.IslandSwitchRow
+import voice.features.settings.views.SettingsIsland
+import voice.features.settings.views.SettingsRowIcon
 import voice.features.settings.views.TimePickerDialog
 
 /**
@@ -70,59 +73,32 @@ internal fun AutoSleepTimerSection(
   modifier: Modifier = Modifier,
 ) {
   val night = viewState.enabled
-  NightTheme(themeColorScheme = themeColorScheme, night = night) {
-    // read while drawing, so fading doesn't recompose everything with every frame
-    val skyAlpha =
-      animateFloatAsState(
-        targetValue = if (night) 1F else 0F,
-        animationSpec = tween(durationMillis = 1200),
-        label = "skyAlpha",
-      )
-    val showSky by remember { derivedStateOf { skyAlpha.value > 0F } }
-    val clock = rememberAnimationClock(running = night)
-    Surface(
-      modifier = modifier.fillMaxWidth(),
-      shape = MaterialTheme.shapes.extraLargeIncreased,
-      color = MaterialTheme.colorScheme.surfaceContainerHigh,
-      contentColor = MaterialTheme.colorScheme.onSurface,
-    ) {
-      Box {
-        if (showSky) {
-          AuroraBackground(
-            clock = { clock.value },
-            showStars = night,
-            modifier = Modifier.matchParentSize().graphicsLayer { alpha = skyAlpha.value },
-            starInsets = WindowInsets(0),
-          )
-        }
-        Column(Modifier.padding(vertical = 12.dp)) {
-          val timeFormatter = rememberLocalTimeFormatter()
-          IslandSwitchRow(
-            title = stringResource(StringsR.string.settings_auto_sleep_timer_title),
-            titleStyle = MaterialTheme.typography.titleLargeEmphasized,
-            checked = night,
-            onCheckedChange = onEnabledChange,
-            leading = {
-              ShapedIcon(
-                icon = UiR.drawable.ic_bedtime,
-                shape = MaterialShapes.Cookie7Sided,
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-              )
-            },
-            summary = {
-              Text(
-                stringResource(
-                  StringsR.string.settings_auto_sleep_timer_summary,
-                  timeFormatter.format(viewState.startTime),
-                  timeFormatter.format(viewState.endTime),
-                ),
-              )
-            },
-          )
-          Spacer(Modifier.height(8.dp))
-          Row(
-            modifier = Modifier.padding(horizontal = 24.dp),
+  SettingsIsland(
+    modifier = modifier,
+    title = stringResource(StringsR.string.settings_auto_sleep_timer_title),
+    containerColor = MaterialTheme.colorScheme.background,
+  ) {
+    val timeFormatter = rememberLocalTimeFormatter()
+    IslandSwitchRow(
+      title = stringResource(StringsR.string.settings_auto_sleep_timer_title),
+      checked = night,
+      onCheckedChange = onEnabledChange,
+      leading = {
+        SettingsRowIcon(UiR.drawable.ic_bedtime)
+      },
+      summary = {
+        Text(
+          stringResource(
+            StringsR.string.settings_auto_sleep_timer_summary,
+            timeFormatter.format(viewState.startTime),
+            timeFormatter.format(viewState.endTime),
+          ),
+        )
+      },
+    )
+    Spacer(Modifier.height(8.dp))
+    Row(
+      modifier = Modifier.padding(horizontal = IslandContentPadding),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
           ) {
             TimeTile(
@@ -148,12 +124,8 @@ internal fun AutoSleepTimerSection(
               onTimeChange = onEndChange,
             )
           }
-          AnimatedVisibility(visible = night) {
-            ShakeHint()
-          }
-          Spacer(Modifier.height(12.dp))
-        }
-      }
+    AnimatedVisibility(visible = night) {
+      ShakeHint()
     }
   }
 }
@@ -191,15 +163,9 @@ private fun TimeTile(
         )
         .padding(16.dp),
   ) {
-    ShapedIcon(
-      icon = icon,
-      shape = shape,
-      containerColor = iconContainerColor,
-      contentColor = iconContentColor,
-      size = 40.dp,
-    )
-    Spacer(Modifier.height(12.dp))
-    val style = MaterialTheme.typography.headlineMediumEmphasized
+    SettingsRowIcon(icon)
+    Spacer(Modifier.height(8.dp))
+    val style = MaterialTheme.typography.titleLarge
     Text(
       text = timeFormatter.format(time),
       style = style,

@@ -113,16 +113,20 @@ class BookSearchViewModel(
       ?.takeIf { queryText.isNotEmpty() }
 
     if (results == null) return BookSearchViewState.Idle(recentSearches)
-    if (results.results.isEmpty()) return BookSearchViewState.NoResults(results.query)
+    if (results.results.isEmpty() && results.characters.isEmpty()) {
+      return BookSearchViewState.NoResults(results.query)
+    }
 
     val livePlaybackState = livePlaybackState(currentBookId)
-    val topResult = results.results.first().toViewState(livePlaybackState, serverStates)
+    val topResult = results.results.firstOrNull()?.toViewState(livePlaybackState, serverStates)
     return BookSearchViewState.Results(
       topResult = topResult,
-      topResultPlaying = playState == PlayStateManager.PlayState.Playing(topResult.id),
+      topResultPlaying =
+        topResult != null && playState == PlayStateManager.PlayState.Playing(topResult.id),
       groups = results.groups,
       otherResults =
         results.results.drop(1).map { it.toViewState(livePlaybackState, serverStates) },
+      characters = results.characters,
     )
   }
 
@@ -143,16 +147,39 @@ class BookSearchViewModel(
   // clearing the field shows the recent searches right away
   .debounce { if (it.isEmpty()) Duration.ZERO else 150.milliseconds }
   // searching again when the library changes keeps the progress and the results up to date
-  .combine(repo.flow(), ::Pair)
-    .mapLatest { (query, books) ->
+  .combine(combine(repo.flow(), audioSiloLibrary.characters, ::Pair), ::Pair)
+    .mapLatest { (query, data) ->
+      val (books, characters) = data
       if (query.isEmpty()) {
         null
       } else {
         val results = search.search(query)
+        val matchingCharacters =
+          characters
+            .filter { ch ->
+              ch.name.contains(query, ignoreCase = true) ||
+                ch.aliases.any { it.contains(query, ignoreCase = true) } ||
+                (ch.role?.contains(query, ignoreCase = true) == true) ||
+                (ch.description?.contains(query, ignoreCase = true) == true)
+            }
+            .sortedByDescending { it.name.contains(query, ignoreCase = true) }
+            .take(20)
+            .map { ch ->
+              SearchCharacterViewState(
+                id = ch.id,
+                bookId = ch.bookId,
+                bookTitle = ch.bookTitle,
+                bookCover = ch.bookCover,
+                name = ch.name,
+                role = ch.role,
+                description = ch.description,
+              )
+            }
         QueryResults(
           query = query,
           results = results,
           groups = withContext(dispatcherProvider.default) { groups(results, books) },
+          characters = matchingCharacters,
         )
       }
     }
@@ -181,7 +208,7 @@ class BookSearchViewModel(
 
   fun onBookClick(id: BookId) {
     saveRecentSearch(query.text.toString())
-    navigator.goTo(Destination.Playback(id))
+    navigator.goTo(Destination.BookDetails(id))
   }
 
   fun onBookLongClick(id: BookId) {
@@ -233,6 +260,7 @@ internal data class QueryResults(
   val query: String,
   val results: List<BookSearchResult>,
   val groups: List<SearchGroupViewState>,
+  val characters: List<SearchCharacterViewState> = emptyList(),
 )
 
 /**

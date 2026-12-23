@@ -425,7 +425,7 @@ class ListeningStatsViewModelTest {
       assertTrue(finished.inLibrary)
 
       viewModel.onBookClick(finished.id)
-      verify { navigator.goTo(Destination.Playback(book.id)) }
+      verify { navigator.goTo(Destination.BookDetails(book.id)) }
     }
 
   @Test
@@ -450,7 +450,7 @@ class ListeningStatsViewModelTest {
 
     viewModel.onBookClick(id)
 
-    verify(exactly = 1) { navigator.goTo(Destination.Playback(id)) }
+    verify(exactly = 1) { navigator.goTo(Destination.BookDetails(id)) }
   }
 
   @Test
@@ -985,7 +985,7 @@ class ListeningStatsViewModelTest {
     assertTrue(fact.book.inLibrary)
     viewModel.onBookClick(fact.book.id)
 
-    verify(exactly = 1) { navigator.goTo(Destination.Playback(a.id)) }
+    verify(exactly = 1) { navigator.goTo(Destination.BookDetails(a.id)) }
   }
 
   @Test

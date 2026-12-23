@@ -200,3 +200,28 @@ internal data class AudioSiloHistoryEntry(
   @SerialName("started_at") val startedAt: String = "",
   @SerialName("ended_at") val endedAt: String = "",
 )
+
+@Serializable
+internal data class AudioSiloMetaResponse(
+  val work: AudioSiloMetaWork? = null,
+)
+
+@Serializable
+internal data class AudioSiloMetaWork(
+  val characters: List<AudioSiloMetaCharacter> = emptyList(),
+)
+
+@Serializable
+internal data class AudioSiloMetaCharacter(
+  val id: String = "",
+  val name: String = "",
+  val role: String? = null,
+  val description: String? = null,
+  val aliases: List<String> = emptyList(),
+  val reveal: AudioSiloMetaReveal? = null,
+)
+
+@Serializable
+internal data class AudioSiloMetaReveal(
+  val chapter: Int? = null,
+)

@@ -81,7 +81,9 @@ private fun DeveloperSettings(
             start = listPadding,
             top = contentPadding.calculateTopPadding(),
             end = listPadding,
-            bottom = contentPadding.calculateBottomPadding(),
+            bottom =
+              contentPadding.calculateBottomPadding() +
+                voice.core.ui.LocalMiniplayerBottomPadding.current,
           ),
       ) {
         item {

@@ -221,6 +221,10 @@
     <string name="bookmark.you_are_here">You are here</string>
     <!-- Generic add action and content description. -->
     <string name="common.action.add">Add</string>
+    <string name="book.details.genre">Genre</string>
+    <string name="book.details.left">%s left</string>
+    <string name="book.details.length">Length</string>
+    <string name="book.details.narrator">Narrator</string>
     <string name="common.action.back">Back</string>
     <!-- Generic content description for closing the current screen or dialog. -->
     <string name="common.action.close">Close</string>
@@ -923,6 +927,10 @@
     <string name="settings.appearance.cover_colors.summary">The player and widgets take on the colors of the book\'s cover.</string>
     <!-- Title of the switch that lets the player, the book sheets, the bookmarks, the Continue listening card and the widgets take their colors from the book's cover instead of the color scheme. -->
     <string name="settings.appearance.cover_colors.title">Cover colors</string>
+    <string name="settings.appearance.font.default">Default</string>
+    <string name="settings.appearance.font.montserrat" translatable="false">Montserrat</string>
+    <string name="settings.appearance.font.quicksand" translatable="false">Quicksand</string>
+    <string name="settings.appearance.font.title">Font</string>
     <!-- Description of the switch that turns the background of the dark theme black instead of dark gray. -->
     <string name="settings.appearance.pure_black.summary">Saves battery on OLED screens in the dark theme.</string>
     <!-- Title of the switch that turns the background of the dark theme black instead of dark gray. -->

@@ -102,7 +102,7 @@ class BookSearchViewModelTest {
       viewModel.onRecentSearchClick("king")
 
       val state = awaitState<BookSearchViewState.Results>()
-      assertEquals(expected = shining.id, actual = state.topResult.id)
+      assertEquals(expected = shining.id, actual = state.topResult!!.id)
       assertEquals(
         expected = listOf(carrie.id, kingkiller.id),
         actual = state.otherResults.map { it.id },
@@ -134,7 +134,7 @@ class BookSearchViewModelTest {
     runTest {
       val state = results("herbert", herbert + expanse)
 
-      assertEquals(expected = herbert.first().id, actual = state.topResult.id)
+      assertEquals(expected = herbert.first().id, actual = state.topResult!!.id)
       assertEquals(expected = listOf(author("Frank Herbert", bookCount = 7)), actual = state.rows)
       assertEquals(
         expected = herbert.drop(1).map { it.id },
@@ -181,7 +181,7 @@ class BookSearchViewModelTest {
     runTest {
       val state = results("expanse", herbert + expanse)
 
-      assertEquals(expected = expanse.first().id, actual = state.topResult.id)
+      assertEquals(expected = expanse.first().id, actual = state.topResult!!.id)
       assertEquals(expected = listOf(series("The Expanse", bookCount = 4)), actual = state.rows)
       assertEquals(
         expected = expanse.drop(1).map { it.id },
@@ -218,7 +218,7 @@ class BookSearchViewModelTest {
 
       val state = results("king", kingkiller + king)
 
-      assertEquals(expected = king.first().id, actual = state.topResult.id)
+      assertEquals(expected = king.first().id, actual = state.topResult!!.id)
       assertEquals(
         expected =
           listOf(
@@ -237,7 +237,7 @@ class BookSearchViewModelTest {
   fun `searching herbert with one book by Frank Herbert shows the book and no row`() = runTest {
     val state = results("herbert", herbert.take(1) + expanse)
 
-    assertEquals(expected = herbert.first().id, actual = state.topResult.id)
+    assertEquals(expected = herbert.first().id, actual = state.topResult!!.id)
     assertEquals(expected = emptyList(), actual = state.groups)
     assertEquals(expected = emptyList(), actual = state.otherResults)
   }
@@ -246,7 +246,7 @@ class BookSearchViewModelTest {
   fun `searching the series of one book shows the book and no row`() = runTest {
     val state = results("expanse", herbert + expanse.take(1))
 
-    assertEquals(expected = expanse.first().id, actual = state.topResult.id)
+    assertEquals(expected = expanse.first().id, actual = state.topResult!!.id)
     assertEquals(expected = emptyList(), actual = state.groups)
     assertEquals(expected = emptyList(), actual = state.otherResults)
   }
@@ -255,7 +255,7 @@ class BookSearchViewModelTest {
   fun `searching herbert dune shows Dune and no row`() = runTest {
     val state = results("herbert dune", herbert)
 
-    assertEquals(expected = "Dune", actual = state.topResult.title.text)
+    assertEquals(expected = "Dune", actual = state.topResult!!.title.text)
     assertEquals(expected = emptyList(), actual = state.groups)
     assertEquals(expected = emptyList(), actual = state.otherResults)
   }
@@ -264,7 +264,7 @@ class BookSearchViewModelTest {
   fun `searching herbart shows the first result, then Frank Herbert, then the books`() = runTest {
     val state = results("herbart", herbert + expanse)
 
-    assertEquals(expected = herbert.first().id, actual = state.topResult.id)
+    assertEquals(expected = herbert.first().id, actual = state.topResult!!.id)
     assertEquals(expected = listOf(author("Frank Herbert", bookCount = 7)), actual = state.rows)
     assertEquals(
       expected = herbert.drop(1).map { it.id },
@@ -306,7 +306,7 @@ class BookSearchViewModelTest {
     val state = results("stephen king", books)
 
     assertEquals(expected = listOf(author("Stephen King", bookCount = 2)), actual = state.rows)
-    assertEquals(expected = false, actual = state.topResult.hidden)
+    assertEquals(expected = false, actual = state.topResult!!.hidden)
     assertEquals(expected = listOf(true), actual = state.otherResults.map { it.hidden })
   }
 
@@ -401,8 +401,8 @@ class BookSearchViewModelTest {
 
       val expected = shining.overlay(livePlaybackState).toItemViewState()
       val state =
-        awaitState<BookSearchViewState.Results> { it.topResult.progress == expected.progress }
-      assertEquals(expected = expected.remainingTime, actual = state.topResult.remainingTime)
+        awaitState<BookSearchViewState.Results> { it.topResult!!.progress == expected.progress }
+      assertEquals(expected = expected.remainingTime, actual = state.topResult!!.remainingTime)
       assertEquals(
         expected = carrie.toItemViewState().progress,
         actual = state.otherResults.first().progress,
@@ -420,7 +420,7 @@ class BookSearchViewModelTest {
       viewModel.onRecentSearchClick("king")
 
       val state = awaitState<BookSearchViewState.Results>()
-      assertEquals(expected = true, actual = state.topResult.unavailable)
+      assertEquals(expected = true, actual = state.topResult!!.unavailable)
       assertEquals(expected = shining.id, actual = state.topResult.id)
       assertEquals(expected = null, actual = state.topResult.download)
       val carrieResult = state.otherResults.first { it.id == carrie.id }
@@ -445,7 +445,7 @@ class BookSearchViewModelTest {
       val state = awaitItem()
       assertEquals(expected = "king", actual = restored.query.text.toString())
       assertIs<BookSearchViewState.Results>(state)
-      assertEquals(expected = shining.id, actual = state.topResult.id)
+      assertEquals(expected = shining.id, actual = state.topResult!!.id)
     }
   }
 
@@ -457,7 +457,7 @@ class BookSearchViewModelTest {
     viewModel.onBookClick(shining.id)
 
     coVerify { recentBookSearchRepo.add("king") }
-    verify { navigator.goTo(Destination.Playback(shining.id)) }
+    verify { navigator.goTo(Destination.BookDetails(shining.id)) }
   }
 
   @Test
@@ -475,7 +475,7 @@ class BookSearchViewModelTest {
             BookSearchField.Chapters,
             HighlightedText("The Red-Headed League", listOf(4..6, 8..13)),
           ),
-        actual = awaitState<BookSearchViewState.Results>().topResult.matchTag,
+        actual = awaitState<BookSearchViewState.Results>().topResult!!.matchTag,
       )
     }
   }
@@ -498,7 +498,7 @@ class BookSearchViewModelTest {
               BookSearchField.Chapters,
               HighlightedText("…meet the clockmaker", listOf(10..19)),
             ),
-          actual = awaitState<BookSearchViewState.Results>().topResult.matchTag,
+          actual = awaitState<BookSearchViewState.Results>().topResult!!.matchTag,
         )
       }
     }
@@ -518,7 +518,7 @@ class BookSearchViewModelTest {
 
       assertEquals(
         expected = MatchTag(BookSearchField.Series, HighlightedText("Kingkiller", listOf(0..9))),
-        actual = awaitState<BookSearchViewState.Results>().topResult.matchTag,
+        actual = awaitState<BookSearchViewState.Results>().topResult!!.matchTag,
       )
     }
   }
@@ -533,9 +533,9 @@ class BookSearchViewModelTest {
       viewModel.onRecentSearchClick("red headed")
       val state = awaitState<BookSearchViewState.Results>()
 
-      viewModel.onBookClick(state.topResult.id)
+      viewModel.onBookClick(state.topResult!!.id)
 
-      verify { navigator.goTo(Destination.Playback(shining.id)) }
+      verify { navigator.goTo(Destination.BookDetails(shining.id)) }
       verify { playerController wasNot Called }
       assertEquals(expected = null, actual = currentBookStore.data.first())
     }
@@ -612,6 +612,7 @@ class BookSearchViewModelTest {
       audioSiloLibrary =
         mockk {
           every { unavailableBooks } returns unavailable
+          every { characters } returns MutableStateFlow(emptyList())
         },
       audioSiloDownloads =
         mockk {

@@ -432,7 +432,7 @@ private fun DeleteBackground(
             scaleX = scale
             scaleY = scale
           }
-          .background(colors.errorContainer, MaterialShapes.Cookie6Sided.toShape()),
+          .background(colors.errorContainer, androidx.compose.foundation.shape.CircleShape),
       contentAlignment = Alignment.Center,
     ) {
       Icon(
@@ -464,7 +464,8 @@ private fun YouAreHereRow(
     ) {
       Box(
         modifier =
-          Modifier.size(44.dp).background(colors.primary, MaterialShapes.Cookie9Sided.toShape()),
+          Modifier.size(44.dp)
+            .background(colors.primary, androidx.compose.foundation.shape.CircleShape),
         contentAlignment = Alignment.Center,
       ) {
         NowPlayingBars(playing = playing, color = colors.onPrimary)
@@ -497,7 +498,7 @@ private fun EmptyHero(modifier: Modifier = Modifier) {
       modifier =
         Modifier.size(160.dp)
           .graphicsLayer { rotationZ = wiggle.value }
-          .clip(MaterialShapes.Cookie12Sided.toShape())
+          .clip(androidx.compose.foundation.shape.CircleShape)
           .background(colors.tertiaryContainer)
           // before the click, so screen readers don't offer a button without a label
           .clearAndSetSemantics {}

@@ -130,7 +130,7 @@ private fun ChapterItem(
           Modifier.size(44.dp)
             .background(
               color = if (active) colors.primary else colors.secondaryContainer,
-              shape = if (active) MaterialShapes.Cookie9Sided.toShape() else CircleShape,
+              shape = CircleShape,
             ),
         contentAlignment = Alignment.Center,
       ) {

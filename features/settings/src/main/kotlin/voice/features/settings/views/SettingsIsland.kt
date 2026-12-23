@@ -1,40 +1,26 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 package voice.features.settings.views
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -44,30 +30,22 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import voice.core.ui.R as UiR
 
-/** Content lines up with the title when it keeps [IslandContentPadding] to the island's edges. */
+internal val IslandContentPadding = 16.dp
+
+@Suppress("UNUSED_PARAMETER")
 @Composable
 internal fun SettingsIsland(
   title: String,
   containerColor: Color,
   modifier: Modifier = Modifier,
-  contentColor: Color = contentColorFor(containerColor),
+  contentColor: Color = MaterialTheme.colorScheme.onSurface,
   content: @Composable ColumnScope.() -> Unit,
 ) {
-  Surface(
-    modifier = modifier.fillMaxWidth(),
-    shape = MaterialTheme.shapes.extraLargeIncreased,
-    color = containerColor,
-    contentColor = contentColor,
-  ) {
-    Column(Modifier.padding(vertical = 20.dp)) {
-      IslandTitle(title)
-      Spacer(Modifier.height(12.dp))
-      content()
-    }
+  Column(modifier = modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+    IslandTitle(title)
+    content()
   }
 }
-
-internal val IslandContentPadding = 24.dp
 
 @Composable
 internal fun IslandTitle(
@@ -75,9 +53,13 @@ internal fun IslandTitle(
   modifier: Modifier = Modifier,
 ) {
   Text(
-    modifier = modifier.padding(horizontal = IslandContentPadding).semantics { heading() },
+    modifier =
+      modifier
+        .padding(horizontal = IslandContentPadding, vertical = 6.dp)
+        .semantics { heading() },
     text = text,
-    style = MaterialTheme.typography.titleLargeEmphasized,
+    style = MaterialTheme.typography.labelLarge,
+    color = MaterialTheme.colorScheme.primary,
   )
 }
 
@@ -89,14 +71,24 @@ internal fun IslandLabel(
   Text(
     modifier = modifier.padding(horizontal = IslandContentPadding).semantics { heading() },
     text = text,
-    style = MaterialTheme.typography.labelLargeEmphasized,
+    style = MaterialTheme.typography.labelMedium,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
   )
 }
 
-/**
- * Its ripple keeps a little distance to the island's edges, while the text still lines up with the
- * island's title.
- */
+@Composable
+internal fun SettingsRowIcon(
+  @DrawableRes icon: Int,
+  modifier: Modifier = Modifier,
+) {
+  Icon(
+    painter = painterResource(icon),
+    contentDescription = null,
+    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+    modifier = modifier.size(24.dp),
+  )
+}
+
 @Composable
 internal fun IslandRow(
   title: String,
@@ -107,20 +99,15 @@ internal fun IslandRow(
   trailing: @Composable () -> Unit = { Chevron() },
 ) {
   IslandRowLayout(
-    modifier =
-      modifier
-        .padding(horizontal = 12.dp)
-        .clip(MaterialTheme.shapes.largeIncreased)
-        .clickable(onClick = onClick),
+    modifier = modifier.clickable(onClick = onClick),
     title = title,
-    titleStyle = MaterialTheme.typography.titleMedium,
+    titleStyle = MaterialTheme.typography.bodyLarge,
     leading = leading,
     summary = summary,
     trailing = trailing,
   )
 }
 
-/** The whole row is the switch for accessibility services. */
 @Composable
 internal fun IslandSwitchRow(
   title: String,
@@ -129,14 +116,10 @@ internal fun IslandSwitchRow(
   leading: @Composable () -> Unit,
   modifier: Modifier = Modifier,
   summary: (@Composable () -> Unit)? = null,
-  titleStyle: TextStyle = MaterialTheme.typography.titleMedium,
+  titleStyle: TextStyle = MaterialTheme.typography.bodyLarge,
 ) {
   IslandRowLayout(
-    modifier =
-      modifier
-        .padding(horizontal = 12.dp)
-        .clip(MaterialTheme.shapes.largeIncreased)
-        .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
+    modifier = modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
     title = title,
     titleStyle = titleStyle,
     leading = leading,
@@ -145,20 +128,6 @@ internal fun IslandSwitchRow(
       Switch(
         checked = checked,
         onCheckedChange = null,
-        thumbContent = {
-          AnimatedVisibility(
-            visible = checked,
-            enter =
-              scaleIn(spring(dampingRatio = 0.4F, stiffness = Spring.StiffnessMedium)) + fadeIn(),
-            exit = scaleOut() + fadeOut(),
-          ) {
-            Icon(
-              modifier = Modifier.size(16.dp),
-              painter = painterResource(UiR.drawable.ic_check),
-              contentDescription = null,
-            )
-          }
-        },
       )
     },
   )
@@ -175,7 +144,10 @@ private fun IslandRowLayout(
 ) {
   Row(
     modifier =
-      modifier.fillMaxWidth().heightIn(min = 72.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+      modifier
+        .fillMaxWidth()
+        .heightIn(min = 52.dp)
+        .padding(horizontal = IslandContentPadding, vertical = 8.dp),
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(16.dp),
   ) {
@@ -189,11 +161,12 @@ private fun IslandRowLayout(
         style = titleStyle,
       )
       if (summary != null) {
-        ProvideTextStyle(MaterialTheme.typography.bodyMedium) {
-          CompositionLocalProvider(
-            LocalContentColor provides LocalContentColor.current.copy(alpha = 0.8F),
-            content = summary,
-          )
+        CompositionLocalProvider(
+          LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant,
+        ) {
+          ProvideTextStyle(MaterialTheme.typography.bodyMedium) {
+            summary()
+          }
         }
       }
     }
@@ -202,10 +175,11 @@ private fun IslandRowLayout(
 }
 
 @Composable
-internal fun Chevron(modifier: Modifier = Modifier) {
+internal fun Chevron() {
   Icon(
-    modifier = modifier,
+    modifier = Modifier.size(20.dp),
     painter = painterResource(UiR.drawable.ic_chevron_right),
     contentDescription = null,
+    tint = MaterialTheme.colorScheme.onSurfaceVariant,
   )
 }

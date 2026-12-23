@@ -109,6 +109,7 @@ internal fun Destination.Compose.showsMiniplayer(): Boolean =
     is Destination.Series,
     is Destination.Folder,
     is Destination.Author,
+    is Destination.BookDetails,
     Destination.Settings,
     Destination.SupportVoice,
     Destination.ListeningStats,

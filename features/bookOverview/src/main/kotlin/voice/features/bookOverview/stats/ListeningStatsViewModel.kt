@@ -154,7 +154,7 @@ class ListeningStatsViewModel(
   }
 
   internal fun onBookClick(id: BookId) {
-    navigator.goTo(Destination.Playback(id))
+    navigator.goTo(Destination.BookDetails(id))
   }
 
   internal fun onSupportClick() {

@@ -190,7 +190,7 @@ private fun EditorHeader(editor: BookmarkEditorViewState) {
               scaleY = pop.value
               rotationZ = (1F - pop.value) * -90F
             }
-            .background(colors.primary, MaterialShapes.SoftBurst.toShape()),
+            .background(colors.primary, androidx.compose.foundation.shape.CircleShape),
         contentAlignment = Alignment.Center,
       ) {
         Icon(

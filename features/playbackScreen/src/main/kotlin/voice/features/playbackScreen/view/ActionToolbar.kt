@@ -154,7 +154,7 @@ private fun BookmarkAction(
       burst.animateTo(1F, tween(durationMillis = 700, easing = FastOutSlowInEasing))
     }
   }
-  val burstShape = MaterialShapes.SoftBurst.toShape()
+  val burstShape = androidx.compose.foundation.shape.CircleShape
   val burstColor = MaterialTheme.colorScheme.tertiary
   Box(modifier = modifier, contentAlignment = Alignment.Center) {
     if (burst.value < 1F) {

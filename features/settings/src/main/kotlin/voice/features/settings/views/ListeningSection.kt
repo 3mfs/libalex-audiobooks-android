@@ -135,12 +135,7 @@ internal fun ListeningSection(
       checked = lockScreenSlider,
       onCheckedChange = { onLockScreenSliderToggle() },
       leading = {
-        ShapedIcon(
-          icon = UiR.drawable.ic_touch_app,
-          shape = MaterialShapes.Cookie4Sided,
-          containerColor = MaterialTheme.colorScheme.secondary,
-          contentColor = MaterialTheme.colorScheme.onSecondary,
-        )
+        SettingsRowIcon(UiR.drawable.ic_touch_app)
       },
       summary = {
         Text(stringResource(StringsR.string.settings_playback_lock_screen_slider_summary))

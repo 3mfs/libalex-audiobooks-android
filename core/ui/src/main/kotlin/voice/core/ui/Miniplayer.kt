@@ -49,6 +49,8 @@ data class MiniplayerViewState(
 
 val LocalSuppressMiniplayer = staticCompositionLocalOf<(Boolean) -> Unit> { {} }
 
+val LocalMiniplayerBottomPadding = staticCompositionLocalOf { 0.dp }
+
 private val CoverShape = RoundedCornerShape(percent = 12)
 
 @Composable
