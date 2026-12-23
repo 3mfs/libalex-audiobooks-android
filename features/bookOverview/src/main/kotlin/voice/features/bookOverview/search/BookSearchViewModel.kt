@@ -169,10 +169,12 @@ class BookSearchViewModel(
                 id = ch.id,
                 bookId = ch.bookId,
                 bookTitle = ch.bookTitle,
+                bookAuthor = books.find { it.id == ch.bookId }?.author,
                 bookCover = ch.bookCover,
                 name = ch.name,
                 role = ch.role,
                 description = ch.description,
+                query = query,
               )
             }
         QueryResults(

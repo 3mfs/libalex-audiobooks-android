@@ -14,6 +14,7 @@ import dev.zacsweers.metro.Inject
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import voice.core.analytics.api.Analytics
 import voice.core.data.BookId
@@ -72,6 +73,10 @@ class ListeningStatsViewModel(
         }
     val listening = firstDay != null && stats.listened >= 1.minutes
     val current = back == 0
+    val activity =
+      remember(sessions, today, weekStart) {
+        activityHeatmap(sessions = sessions, today = today, weekStart = weekStart)
+      }
     return ListeningStatsViewState(
       period = period,
       current = current,
@@ -135,6 +140,7 @@ class ListeningStatsViewModel(
           book(finish.bookId)?.let { FinishedBookViewState(it, finish.day) }
         },
       supporterBadge = supporter.badge,
+      activity = activity,
     )
   }
 
@@ -191,6 +197,7 @@ internal data class ListeningStatsViewState(
   val smallFacts: List<SmallFact>,
   val finished: List<FinishedBookViewState>,
   val supporterBadge: SupporterBadge?,
+  val activity: ActivityHeatmapState? = null,
 ) {
   val empty: Boolean
     get() = listened.inWholeMinutes == 0L && finished.isEmpty()
@@ -201,3 +208,31 @@ internal data class FinishedBookViewState(
   val book: StatsBookViewState,
   val day: LocalDate,
 )
+
+@Immutable
+internal data class ActivityHeatmapState(
+  val today: LocalDate,
+  val weekStart: java.time.DayOfWeek,
+  val days: Map<LocalDate, Duration>,
+)
+
+private fun activityHeatmap(
+  sessions: List<voice.core.data.ListeningSession>,
+  today: LocalDate,
+  weekStart: java.time.DayOfWeek,
+): ActivityHeatmapState? {
+  if (sessions.isEmpty()) return null
+  val cutoff = today.minusWeeks(52)
+  val totals = HashMap<LocalDate, Duration>()
+  for (session in sessions) {
+    val day = session.day()
+    if (!day.isBefore(cutoff) && !day.isAfter(today)) {
+      totals[day] = (totals[day] ?: Duration.ZERO) + session.listenedMillis.milliseconds
+    }
+  }
+  return ActivityHeatmapState(
+    today = today,
+    weekStart = weekStart,
+    days = totals,
+  )
+}

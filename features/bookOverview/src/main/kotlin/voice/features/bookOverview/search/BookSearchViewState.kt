@@ -28,10 +28,12 @@ data class SearchCharacterViewState(
   val id: String,
   val bookId: BookId,
   val bookTitle: String,
+  val bookAuthor: String? = null,
   val bookCover: String?,
   val name: String,
   val role: String?,
   val description: String?,
+  val query: String = "",
 )
 
 @Immutable

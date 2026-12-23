@@ -169,6 +169,7 @@ internal fun ListeningStatsScreen(
       ) {
         KindChips(viewState.period.kind, onKindClick)
         Hero(viewState, onEarlierClick, onLaterClick)
+        viewState.activity?.let { ActivityHeatmapTile(it) }
         if (!viewState.empty) {
           viewState.name?.let { NameTile(it) }
           viewState.wideFact?.let { WideFactTile(it, onBookClick) }
@@ -176,7 +177,7 @@ internal fun ListeningStatsScreen(
           Shelf(viewState.finished, viewState.period.kind, onBookClick)
           SupportLine(viewState.supporterBadge, onSupportClick)
         }
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(16.dp + voice.core.ui.LocalMiniplayerBottomPadding.current))
       }
     }
   }

@@ -148,32 +148,64 @@ private fun CharacterRow(
         bookId = character.bookId,
         cover = character.bookCover,
         finished = false,
-        modifier = Modifier.size(48.dp),
+        modifier = Modifier.size(56.dp),
       )
-      Spacer(Modifier.width(12.dp))
-      Column(Modifier.weight(1F), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        val heading =
-          if (character.role != null) "${character.name} · ${character.role}" else character.name
-        Text(
-          text = heading,
-          style = MaterialTheme.typography.titleSmall,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
-        )
+      Spacer(Modifier.width(16.dp))
+      Column(Modifier.weight(1F)) {
         Text(
           text = character.bookTitle,
-          style = MaterialTheme.typography.labelMedium,
-          color = colors.primary,
-          maxLines = 1,
+          style = MaterialTheme.typography.titleMediumEmphasized.bookText(),
+          maxLines = 2,
           overflow = TextOverflow.Ellipsis,
         )
-        if (character.description != null) {
+        if (character.bookAuthor != null) {
           Text(
-            text = character.description,
-            style = MaterialTheme.typography.bodySmall,
+            text = character.bookAuthor,
+            style = MaterialTheme.typography.bodyMedium.bookText(),
             color = colors.onSurfaceVariant,
-            maxLines = 2,
+            maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+          )
+        }
+        val prefix = "Character · "
+        val detail =
+          if (character.role != null) "${character.name} (${character.role})" else character.name
+        val tag = prefix + detail
+        val highlights =
+          remember(tag, character.query) {
+            val q = character.query.trim()
+            if (q.isEmpty()) {
+              emptyList()
+            } else {
+              buildList {
+                var start = 0
+                while (true) {
+                  val idx = detail.indexOf(q, startIndex = start, ignoreCase = true)
+                  if (idx < 0) break
+                  add((prefix.length + idx) until (prefix.length + idx + q.length))
+                  start = idx + q.length
+                }
+              }
+            }
+          }
+        Surface(
+          modifier = Modifier.padding(top = 4.dp),
+          shape = MaterialTheme.shapes.small,
+          color = colors.tertiaryContainer,
+          contentColor = colors.onTertiaryContainer,
+        ) {
+          Text(
+            text =
+              HighlightedText(tag, highlights).annotated(
+                SpanStyle(
+                  fontWeight = FontWeight.ExtraBold,
+                  textDecoration = TextDecoration.Underline,
+                ),
+              ),
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
           )
         }
       }
