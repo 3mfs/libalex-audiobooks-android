@@ -13,8 +13,8 @@ import dev.zacsweers.metro.ContributesTo
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import voice.core.audiobookshelf.ServerDownloads
-import voice.core.audiobookshelf.ServerLibrary
+import voice.core.audiosilo.AudioSiloDownloads
+import voice.core.audiosilo.AudioSiloLibrary
 import voice.core.common.DispatcherProvider
 import voice.core.common.MainScope
 import voice.core.data.BookCategory
@@ -42,8 +42,8 @@ class SeriesViewModel(
   private val playerController: PlayerController,
   private val currentBookStore: CurrentBookStore,
   private val playStateManager: PlayStateManager,
-  private val serverLibrary: ServerLibrary,
-  private val serverDownloads: ServerDownloads,
+  private val audioSiloLibrary: AudioSiloLibrary,
+  private val audioSiloDownloads: AudioSiloDownloads,
   dispatcherProvider: DispatcherProvider,
   @Assisted private val name: String,
 ) {
@@ -59,7 +59,7 @@ class SeriesViewModel(
           ?: return null)
         .id
     val playState = remember { playStateManager.playStateFlow }.collectAsState().value
-    val serverStates = rememberServerBookStates(serverLibrary, serverDownloads)
+    val serverStates = rememberServerBookStates(audioSiloLibrary, audioSiloDownloads)
     val livePlaybackState = livePlaybackState(currentBookId)
     val seriesBooks = remember(books) { books.inSeries(name) }
     val series =

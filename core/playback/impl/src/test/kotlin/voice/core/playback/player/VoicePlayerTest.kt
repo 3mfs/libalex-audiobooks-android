@@ -1032,7 +1032,7 @@ class VoicePlayerTest {
 
     playFromTheApp(ListeningEvent.Source.App)
 
-    assertEquals(expected = "audiobookshelf", actual = plays.single()["book_from"])
+    assertEquals(expected = "audiosilo", actual = plays.single()["book_from"])
   }
 
   @Test

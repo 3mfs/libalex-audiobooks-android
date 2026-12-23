@@ -11,8 +11,8 @@ import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesTo
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import voice.core.audiobookshelf.ServerDownloads
-import voice.core.audiobookshelf.ServerLibrary
+import voice.core.audiosilo.AudioSiloDownloads
+import voice.core.audiosilo.AudioSiloLibrary
 import voice.core.common.DispatcherProvider
 import voice.core.common.MainScope
 import voice.core.common.comparator.NaturalOrderComparator
@@ -48,8 +48,8 @@ class FolderViewModel(
   private val navigator: Navigator,
   private val playerController: PlayerController,
   private val currentBookStore: CurrentBookStore,
-  private val serverLibrary: ServerLibrary,
-  private val serverDownloads: ServerDownloads,
+  private val audioSiloLibrary: AudioSiloLibrary,
+  private val audioSiloDownloads: AudioSiloDownloads,
   dispatcherProvider: DispatcherProvider,
   @Assisted private val folderId: String,
 ) {
@@ -82,7 +82,7 @@ class FolderViewModel(
       } else {
         null
       }
-    val serverStates = rememberServerBookStates(serverLibrary, serverDownloads)
+    val serverStates = rememberServerBookStates(audioSiloLibrary, audioSiloDownloads)
     val books =
       remember(allBooks, folder.bookIds, livePlaybackState, serverStates) {
         allBooks

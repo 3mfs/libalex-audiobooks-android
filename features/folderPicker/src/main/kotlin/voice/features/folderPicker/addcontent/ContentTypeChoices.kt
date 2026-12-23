@@ -26,8 +26,7 @@ internal fun ColumnScope.ContentTypeChoices(
   onAdd: (FileTypeSelection, Uri) -> Unit,
   onFolderPickerCancel: () -> Unit,
   onNoPicker: () -> Unit,
-  onConnectAudiobookshelf: () -> Unit,
-  onConnectAudioSilo: (() -> Unit)? = null,
+  onConnectAudioSilo: () -> Unit,
 ) {
   val openDocumentLauncher =
     rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -56,17 +55,10 @@ internal fun ColumnScope.ContentTypeChoices(
     modifier = Modifier.testTag("choose_folder"),
   )
   OnboardingButton(
-    text = stringResource(StringsR.string.folder_add_action_audiobookshelf),
-    onClick = onConnectAudiobookshelf,
+    text = stringResource(StringsR.string.folder_picker_audiosilo_title),
+    onClick = onConnectAudioSilo,
     primary = false,
   )
-  if (onConnectAudioSilo != null) {
-    OnboardingButton(
-      text = stringResource(StringsR.string.folder_picker_audiosilo_title),
-      onClick = onConnectAudioSilo,
-      primary = false,
-    )
-  }
   TextButton(
     modifier = Modifier.fillMaxWidth(),
     onClick = {

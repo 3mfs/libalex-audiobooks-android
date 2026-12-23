@@ -4,6 +4,7 @@ import coil3.ImageLoader
 import coil3.Uri
 import coil3.fetch.Fetcher
 import coil3.fetch.SourceFetchResult
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.Options
 import coil3.toUri
 import dev.zacsweers.metro.AppScope
@@ -14,13 +15,19 @@ import java.io.IOException
 import kotlinx.coroutines.flow.first
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import voice.core.audiosilo.account.AudioSiloAccountStore
+import voice.core.audiosilo.http.AudioSiloHttp
 import voice.core.data.AUDIOSILO_SCHEME
 import voice.core.data.BookId
 
 @ContributesIntoSet(AppScope::class, binding = binding<Fetcher.Factory<Uri>>())
 @Inject
-public class AudioSiloCovers internal constructor(private val accountStore: AudioSiloAccountStore) :
-  Fetcher.Factory<Uri> {
+public class AudioSiloCovers
+internal constructor(
+  private val accountStore: AudioSiloAccountStore,
+  private val http: AudioSiloHttp,
+) : Fetcher.Factory<Uri> {
+
+  private val networkFetcherFactory = OkHttpNetworkFetcherFactory(callFactory = { http.authenticatedClient })
 
   override fun create(
     data: Uri,
@@ -28,7 +35,7 @@ public class AudioSiloCovers internal constructor(private val accountStore: Audi
     imageLoader: ImageLoader,
   ): Fetcher? {
     if (data.scheme != AUDIOSILO_SCHEME || data.authority != "book") return null
-    val rawBookUri = data.toString().substringBefore("/cover")
+    val rawBookUri = data.toString().substringBeforeLast("/cover")
     val ref = BookId(rawBookUri).audioSiloRef ?: return null
     val libraryId = ref.libraryId
     val relPath = ref.relPath
@@ -44,7 +51,7 @@ public class AudioSiloCovers internal constructor(private val accountStore: Audi
           .build()
           .toString()
           .toUri()
-      val result = imageLoader.components.newFetcher(url, cacheOptions, imageLoader)?.first?.fetch()
+      val result = networkFetcherFactory.create(url, cacheOptions, imageLoader)?.fetch()
       if (result is SourceFetchResult && result.mimeType?.startsWith("image/") != true) {
         result.source.close()
         imageLoader.diskCache?.remove(cacheOptions.diskCacheKey!!)

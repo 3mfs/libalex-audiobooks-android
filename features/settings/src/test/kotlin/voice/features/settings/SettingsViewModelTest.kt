@@ -32,7 +32,6 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import voice.core.analytics.api.Analytics
 import voice.core.analytics.api.AnalyticsConsentStore
-import voice.core.audiobookshelf.ServerAccount
 import voice.core.audiosilo.AudioSiloAccount
 import voice.core.common.AppInfoProvider
 import voice.core.common.DispatcherProvider
@@ -93,11 +92,6 @@ class SettingsViewModelTest {
       every { useGridAsDefault() } returns true
     }
   private val kioskModeFeatureFlag = MemoryFeatureFlag(false)
-  private val serverName = MutableStateFlow<String?>(null)
-  private val serverAccount =
-    mockk<ServerAccount>(relaxUnitFun = true) {
-      every { serverName } returns this@SettingsViewModelTest.serverName
-    }
   private val audioSiloAccount =
     mockk<AudioSiloAccount>(relaxUnitFun = true) {
       every { serverName } returns flowOf(null)
@@ -137,7 +131,6 @@ class SettingsViewModelTest {
       zone = { ZoneOffset.UTC },
       dispatcherProvider =
         DispatcherProvider(scope.coroutineContext, scope.coroutineContext, scope.coroutineContext),
-      serverAccount = serverAccount,
       audioSiloAccount = audioSiloAccount,
       analytics = analytics,
     )

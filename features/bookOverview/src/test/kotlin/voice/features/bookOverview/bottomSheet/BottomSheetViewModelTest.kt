@@ -28,9 +28,6 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import voice.core.audiobookshelf.ServerAccount
-import voice.core.audiobookshelf.ServerDownloads
-import voice.core.audiobookshelf.download.BookDownloadState
 import voice.core.audiosilo.AudioSiloAccount
 import voice.core.audiosilo.AudioSiloDownloadState
 import voice.core.audiosilo.AudioSiloDownloads
@@ -58,14 +55,14 @@ class BottomSheetViewModelTest {
   private val book =
     book(chapters = listOf(chapter(duration = 10_000), chapter(duration = 10_000)), time = 0)
   private val storedBook = MutableStateFlow<Book?>(book)
-  private val serverBook = book(time = 0, id = BookId("abs://item/1"))
-  private val downloadStates = MutableStateFlow<Map<BookId, BookDownloadState>>(emptyMap())
-  private val serverAccount =
-    mockk<ServerAccount> {
-      every { serverName } returns flowOf("audiobooks.example.com")
+  private val serverBook = book(time = 0, id = BookId("silo://book/1/1"))
+  private val downloadStates = MutableStateFlow<Map<BookId, AudioSiloDownloadState>>(emptyMap())
+  private val audioSiloAccount =
+    mockk<AudioSiloAccount> {
+      every { serverName } returns flowOf("silo.example.com")
     }
-  private val serverDownloads =
-    mockk<ServerDownloads>(relaxUnitFun = true) {
+  private val audioSiloDownloads =
+    mockk<AudioSiloDownloads>(relaxUnitFun = true) {
       every { states } returns downloadStates
       coEvery { shouldAskForNotifications() } returns true
     }
@@ -187,19 +184,13 @@ class BottomSheetViewModelTest {
       viewModel(bookId = serverBook.id).test {
         assertEquals(listOf(BottomSheetItem.Edit, BottomSheetItem.Download), awaitLoaded().items)
 
-        val downloading =
-          BookDownloadState.Downloading(
-            progress = 0.5F,
-            downloadedBytes = 5,
-            totalBytes = 10,
-            waitingFor = null,
-          )
+        val downloading = AudioSiloDownloadState.Downloading(progress = 0.5F)
         downloadStates.value = mapOf(serverBook.id to downloading)
         val state = awaitItem()!!
         assertEquals(listOf(BottomSheetItem.Edit, BottomSheetItem.StopDownload), state.items)
         assertEquals(downloading, state.download)
 
-        downloadStates.value = mapOf(serverBook.id to BookDownloadState.Failed)
+        downloadStates.value = mapOf(serverBook.id to AudioSiloDownloadState.Failed)
         assertEquals(
           listOf(
             BottomSheetItem.Edit,
@@ -230,8 +221,8 @@ class BottomSheetViewModelTest {
       viewModel.onItemClick(BottomSheetItem.StopDownload)
 
       coVerify(exactly = 1) {
-        serverDownloads.download(serverBook.id)
-        serverDownloads.remove(serverBook.id)
+        audioSiloDownloads.download(serverBook.id)
+        audioSiloDownloads.remove(serverBook.id)
       }
     }
 
@@ -246,7 +237,7 @@ class BottomSheetViewModelTest {
   @Test
   fun `voice does not ask for notifications again once the server library has them`() =
     runTest(dispatcher) {
-      coEvery { serverDownloads.shouldAskForNotifications() } returns false
+      coEvery { audioSiloDownloads.shouldAskForNotifications() } returns false
 
       viewModel(bookId = serverBook.id).test {
         assertFalse(awaitLoaded().askForNotifications)
@@ -259,7 +250,7 @@ class BottomSheetViewModelTest {
       bottomSheetViewModel(bookId = serverBook.id).onAskedForNotifications()
       runCurrent()
 
-      coVerify { serverDownloads.onAskedForNotifications() }
+      coVerify { audioSiloDownloads.onAskedForNotifications() }
     }
 
   @Test
@@ -337,17 +328,8 @@ class BottomSheetViewModelTest {
       bookId = bookId,
       viewModels = itemViewModels,
       repo = repo,
-      serverAccount = serverAccount,
-      serverDownloads = serverDownloads,
-      audioSiloAccount =
-        mockk<AudioSiloAccount>(relaxUnitFun = true) {
-          every { serverName } returns flowOf(null)
-        },
-      audioSiloDownloads =
-        mockk<AudioSiloDownloads>(relaxUnitFun = true) {
-          every { states } returns flowOf(emptyMap<BookId, AudioSiloDownloadState>())
-          coEvery { shouldAskForNotifications() } returns false
-        },
+      audioSiloAccount = audioSiloAccount,
+      audioSiloDownloads = audioSiloDownloads,
       navigator = navigator,
       playerController = playerController,
       bookSelectionRequests = bookSelectionRequests,

@@ -324,7 +324,7 @@ class VoicePlayer(
         "skip_silence" to skipSilence.onOff(),
         "speed" to speedRange(playbackParameters.speed),
         "source" to source.analyticsName(),
-        "book_from" to if (bookId.isRemote) "audiobookshelf" else "folder",
+        "book_from" to if (bookId.isRemote) "audiosilo" else "folder",
       ),
     )
   }

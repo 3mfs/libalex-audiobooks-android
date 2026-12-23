@@ -29,7 +29,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import voice.core.audiobookshelf.download.WaitingFor
 import voice.core.data.BookId
 import voice.core.strings.R as StringsR
 import voice.core.ui.R as UiR
@@ -135,14 +134,7 @@ private fun DownloadBadgeIcon(
   val colors = MaterialTheme.colorScheme
   when (badge) {
     is DownloadBadge.Running -> {
-      val waiting = badge.waitingFor != null
-      val description =
-        when (badge.waitingFor) {
-          WaitingFor.Wifi -> stringResource(StringsR.string.book_download_waiting_for_wifi)
-          WaitingFor.Connection ->
-            stringResource(StringsR.string.book_download_waiting_for_connection)
-          null -> stringResource(StringsR.string.library_book_downloading)
-        }
+      val description = stringResource(StringsR.string.library_book_downloading)
       val progress by animateFloatAsState(badge.progress, label = "downloadBadgeProgress")
       Box(
         modifier =
@@ -155,15 +147,13 @@ private fun DownloadBadgeIcon(
           progress = { progress },
           modifier = Modifier.size(20.dp),
           strokeWidth = 2.dp,
-          color = if (waiting) colors.onSurfaceVariant else colors.primary,
+          color = colors.primary,
         )
         Icon(
           modifier = Modifier.size(12.dp),
-          // a clock, so a waiting download doesn't look stuck
-          painter =
-            painterResource(if (waiting) UiR.drawable.ic_schedule else UiR.drawable.ic_download),
+          painter = painterResource(UiR.drawable.ic_download),
           contentDescription = null,
-          tint = if (waiting) colors.onSurfaceVariant else colors.primary,
+          tint = colors.primary,
         )
       }
     }

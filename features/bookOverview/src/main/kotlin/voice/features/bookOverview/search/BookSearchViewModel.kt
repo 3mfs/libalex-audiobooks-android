@@ -23,8 +23,8 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import voice.core.audiobookshelf.ServerDownloads
-import voice.core.audiobookshelf.ServerLibrary
+import voice.core.audiosilo.AudioSiloDownloads
+import voice.core.audiosilo.AudioSiloLibrary
 import voice.core.common.DispatcherProvider
 import voice.core.common.MainScope
 import voice.core.data.Book
@@ -66,8 +66,8 @@ class BookSearchViewModel(
   private val playStateManager: PlayStateManager,
   private val currentBookStore: CurrentBookStore,
   private val lastResults: LastBookSearchResults,
-  private val serverLibrary: ServerLibrary,
-  private val serverDownloads: ServerDownloads,
+  private val audioSiloLibrary: AudioSiloLibrary,
+  private val audioSiloDownloads: AudioSiloDownloads,
   private val dispatcherProvider: DispatcherProvider,
 ) {
 
@@ -101,7 +101,7 @@ class BookSearchViewModel(
     }
       .collectAsState(initial = PlayStateManager.PlayState.Paused)
       .value
-    val serverStates = rememberServerBookStates(serverLibrary, serverDownloads)
+    val serverStates = rememberServerBookStates(audioSiloLibrary, audioSiloDownloads)
 
     val queryText = query.text.toString().trim()
     val results = remember {

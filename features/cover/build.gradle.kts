@@ -3,7 +3,7 @@ plugins {
 }
 
 dependencies {
-  implementation(projects.core.audiobookshelf.api)
+  implementation(projects.core.audiosilo.api)
   implementation(projects.core.data.api)
   implementation(projects.core.scanner)
   implementation(projects.core.remoteconfig.api)

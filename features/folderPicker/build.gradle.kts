@@ -10,7 +10,6 @@ dependencies {
   implementation(projects.core.initializer)
   implementation(projects.core.kioskmode)
   implementation(projects.core.analytics.api)
-  implementation(projects.core.audiobookshelf.api)
   implementation(projects.core.audiosilo.api)
 
   implementation(libs.coil)

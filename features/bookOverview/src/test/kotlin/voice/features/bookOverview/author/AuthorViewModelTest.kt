@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import voice.core.audiobookshelf.download.BookDownloadState
+import voice.core.audiosilo.AudioSiloDownloadState
 import voice.core.common.DispatcherProvider
 import voice.core.data.Book
 import voice.core.data.BookId
@@ -145,13 +145,13 @@ class AuthorViewModelTest {
           every { flow() } returns books
         },
       navigator = navigator,
-      serverLibrary =
+      audioSiloLibrary =
         mockk {
           every { unavailableBooks } returns MutableStateFlow<Set<BookId>>(emptySet())
         },
-      serverDownloads =
+      audioSiloDownloads =
         mockk {
-          every { states } returns MutableStateFlow<Map<BookId, BookDownloadState>>(emptyMap())
+          every { states } returns MutableStateFlow<Map<BookId, AudioSiloDownloadState>>(emptyMap())
         },
       authorInfoLookup = authorInfoLookup,
       dispatcherProvider = dispatcherProvider,

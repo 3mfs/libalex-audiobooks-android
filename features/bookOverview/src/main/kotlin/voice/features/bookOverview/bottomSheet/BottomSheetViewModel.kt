@@ -15,9 +15,6 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
-import voice.core.audiobookshelf.ServerAccount
-import voice.core.audiobookshelf.ServerDownloads
-import voice.core.audiobookshelf.download.BookDownloadState
 import voice.core.audiosilo.AudioSiloAccount
 import voice.core.audiosilo.AudioSiloDownloadState
 import voice.core.audiosilo.AudioSiloDownloads
@@ -25,7 +22,6 @@ import voice.core.data.Book
 import voice.core.data.BookId
 import voice.core.data.category
 import voice.core.data.isAudioSilo
-import voice.core.data.isAudiobookshelf
 import voice.core.data.isRemote
 import voice.core.data.repo.BookRepository
 import voice.core.playback.PlayerController
@@ -45,8 +41,6 @@ class BottomSheetViewModel(
   private val bookId: BookId,
   private val viewModels: Set<@JvmSuppressWildcards BottomSheetItemViewModel>,
   private val repo: BookRepository,
-  private val serverAccount: ServerAccount,
-  private val serverDownloads: ServerDownloads,
   private val audioSiloAccount: AudioSiloAccount,
   private val audioSiloDownloads: AudioSiloDownloads,
   private val navigator: Navigator,
@@ -69,43 +63,27 @@ class BottomSheetViewModel(
         }
         .value
     val server = remember {
-      if (bookId.isAudioSilo) {
-        audioSiloAccount.serverName.map(::ServerName)
-      } else {
-        serverAccount.serverName.map(::ServerName)
-      }
+      audioSiloAccount.serverName.map(::ServerName)
     }
       .collectAsState(initial = null)
       .value
     // the download goes on while the sheet is open
     val download =
-      when {
-        bookId.isAudiobookshelf ->
-          remember {
-              serverDownloads.states
-                .map { it[bookId] ?: BookDownloadState.NotDownloaded }
-                .distinctUntilChanged()
-            }
-            .collectAsState(initial = null)
-            .value ?: return null
-        bookId.isAudioSilo ->
-          remember {
-              audioSiloDownloads.states
-                .map { (it[bookId] ?: AudioSiloDownloadState.NotDownloaded).toBookDownloadState() }
-                .distinctUntilChanged()
-            }
-            .collectAsState(initial = null)
-            .value ?: return null
-        else -> null
+      if (bookId.isAudioSilo) {
+        remember {
+            audioSiloDownloads.states
+              .map { it[bookId] ?: AudioSiloDownloadState.NotDownloaded }
+              .distinctUntilChanged()
+          }
+          .collectAsState(initial = null)
+          .value ?: return null
+      } else {
+        null
       }
     val askForNotifications =
       produceState<Boolean?>(initialValue = null) {
           value =
-            when {
-              bookId.isAudiobookshelf -> serverDownloads.shouldAskForNotifications()
-              bookId.isAudioSilo -> audioSiloDownloads.shouldAskForNotifications()
-              else -> false
-            }
+            if (bookId.isAudioSilo) audioSiloDownloads.shouldAskForNotifications() else false
         }
         .value
     val canSelect = remember { bookSelectionRequests.canSelect }.collectAsState(null).value
@@ -145,14 +123,14 @@ class BottomSheetViewModel(
   // with books only on the device there is nothing to tell apart
   private fun source(
     serverName: String?,
-    download: BookDownloadState?,
+    download: AudioSiloDownloadState?,
   ): BookSource? {
     if (serverName == null) return null
     if (!bookId.isRemote) return BookSource.Device
     return BookSource.Server(
       name = serverName,
       download =
-        if (download is BookDownloadState.Downloaded) BookSource.Download.Done
+        if (download is AudioSiloDownloadState.Downloaded) BookSource.Download.Done
         else BookSource.Download.None,
     )
   }
@@ -182,13 +160,9 @@ class BottomSheetViewModel(
       .launch {
         when (item) {
           BottomSheetItem.Download,
-          BottomSheetItem.RetryDownload ->
-            if (bookId.isAudioSilo) audioSiloDownloads.download(bookId)
-            else serverDownloads.download(bookId)
+          BottomSheetItem.RetryDownload -> audioSiloDownloads.download(bookId)
           BottomSheetItem.StopDownload,
-          BottomSheetItem.RemoveDownload ->
-            if (bookId.isAudioSilo) audioSiloDownloads.remove(bookId)
-            else serverDownloads.remove(bookId)
+          BottomSheetItem.RemoveDownload -> audioSiloDownloads.remove(bookId)
           BottomSheetItem.Select -> bookSelectionRequests.select(listOf(bookId))
           BottomSheetItem.SplitOrJoin ->
             foundBookLocator.locate(bookId)?.let { navigator.goTo(it.toDestination()) }
@@ -203,7 +177,7 @@ class BottomSheetViewModel(
 
   internal fun onAskedForNotifications() {
     scope.launch {
-      serverDownloads.onAskedForNotifications()
+      audioSiloDownloads.onAskedForNotifications()
     }
   }
 
@@ -219,25 +193,11 @@ private class Located(val location: FoundBookLocation?)
 internal fun FoundBookLocation.toDestination(): Destination =
   Destination.FindBooks(uri = folder, origin = Origin.Default, added = true, focus = row)
 
-private fun AudioSiloDownloadState.toBookDownloadState(): BookDownloadState =
+private fun AudioSiloDownloadState.items(): List<BottomSheetItem> =
   when (this) {
-    AudioSiloDownloadState.NotDownloaded -> BookDownloadState.NotDownloaded
-    is AudioSiloDownloadState.Downloading ->
-      BookDownloadState.Downloading(
-        progress = progress ?: 0F,
-        downloadedBytes = 0L,
-        totalBytes = 0L,
-        waitingFor = null,
-      )
-    AudioSiloDownloadState.Downloaded -> BookDownloadState.Downloaded(0L)
-    AudioSiloDownloadState.Failed -> BookDownloadState.Failed
-  }
-
-private fun BookDownloadState.items(): List<BottomSheetItem> =
-  when (this) {
-    BookDownloadState.NotDownloaded -> listOf(BottomSheetItem.Download)
-    is BookDownloadState.Downloading -> listOf(BottomSheetItem.StopDownload)
-    BookDownloadState.Failed ->
+    AudioSiloDownloadState.NotDownloaded -> listOf(BottomSheetItem.Download)
+    is AudioSiloDownloadState.Downloading -> listOf(BottomSheetItem.StopDownload)
+    AudioSiloDownloadState.Failed ->
       listOf(BottomSheetItem.RetryDownload, BottomSheetItem.RemoveDownload)
-    is BookDownloadState.Downloaded -> listOf(BottomSheetItem.RemoveDownload)
+    AudioSiloDownloadState.Downloaded -> listOf(BottomSheetItem.RemoveDownload)
   }

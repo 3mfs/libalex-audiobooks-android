@@ -27,8 +27,6 @@ data class SettingsViewState(
   val supporterSince: YearMonth?,
   val folderNames: List<String>,
   val foldersWithoutAccess: Boolean,
-  /** The connected Audiobookshelf server, or null without one. */
-  val audiobookshelfServer: String?,
   val audioSiloServer: String? = null,
 ) {
 
@@ -53,7 +51,7 @@ data class SettingsViewState(
         supporterSince = null,
         folderNames = listOf("Audiobooks", "Sci-Fi", "Non-Fiction"),
         foldersWithoutAccess = false,
-        audiobookshelfServer = "audiobooks.example.com",
+        audioSiloServer = "silo.example.com",
       )
     }
   }

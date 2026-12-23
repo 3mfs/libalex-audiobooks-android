@@ -34,7 +34,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.yield
 import voice.core.analytics.api.Analytics
-import voice.core.audiobookshelf.ServerLibrary
+import voice.core.audiosilo.AudioSiloLibrary
 import voice.core.common.DispatcherProvider
 import voice.core.data.Book
 import voice.core.data.BookContent
@@ -133,8 +133,8 @@ class BookPlayViewModelTest {
     mockk<CurrentBookResolver> {
       coEvery { book(book.id) } returns book
     }
-  private val serverLibrary =
-    mockk<ServerLibrary>(relaxUnitFun = true) {
+  private val audioSiloLibrary =
+    mockk<AudioSiloLibrary>(relaxUnitFun = true) {
       every { unavailableBooks } returns flowOf(emptySet())
     }
   private val bookmarkRepository =
@@ -174,7 +174,7 @@ class BookPlayViewModelTest {
       kioskModeFeatureFlag = KioskModeFeatureFlag(MemoryFeatureFlag(false)),
       historyRecorder = historyRecorder,
       clock = clock,
-      serverLibrary = serverLibrary,
+      audioSiloLibrary = audioSiloLibrary,
       lastPlaybackSpeedStore = LastPlaybackSpeedStore(MemoryDataStore(1F)),
       playerTimesStore = PlayerTimesStore(MemoryDataStore(PlayerTimes())),
       analytics = analytics,
@@ -1128,7 +1128,7 @@ class BookPlayViewModelTest {
       kioskModeFeatureFlag = KioskModeFeatureFlag(MemoryFeatureFlag(kioskMode)),
       historyRecorder = historyRecorder,
       clock = clock,
-      serverLibrary =
+      audioSiloLibrary =
         mockk {
           every { this@mockk.unavailableBooks } returns flowOf(unavailableBooks)
         },

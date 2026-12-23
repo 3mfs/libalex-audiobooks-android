@@ -71,10 +71,8 @@ import voice.core.ui.VoiceTheme
 internal fun LibrarySection(
   folderNames: List<String>,
   foldersWithoutAccess: Boolean,
-  audiobookshelfServer: String?,
   useGrid: Boolean,
   onFoldersClick: () -> Unit,
-  onAudiobookshelfClick: () -> Unit,
   onUseGridChange: (Boolean) -> Unit,
   modifier: Modifier = Modifier,
   audioSiloServer: String? = null,
@@ -112,7 +110,6 @@ internal fun LibrarySection(
       },
       summary = { FolderNames(folderNames) },
     )
-    AudiobookshelfRow(audiobookshelfServer, onAudiobookshelfClick)
     AudioSiloRow(audioSiloServer, onAudioSiloClick)
     Spacer(Modifier.height(12.dp))
     Row(
@@ -361,36 +358,6 @@ private fun DrawScope.drawMiniList(
 }
 
 @Composable
-private fun AudiobookshelfRow(
-  server: String?,
-  onClick: () -> Unit,
-) {
-  IslandRow(
-    title = stringResource(StringsR.string.audiobookshelf_title),
-    onClick = onClick,
-    leading = {
-      ShapedIcon(
-        icon = UiR.drawable.ic_dns,
-        shape = MaterialShapes.Cookie9Sided,
-        containerColor = MaterialTheme.colorScheme.tertiary,
-        contentColor = MaterialTheme.colorScheme.onTertiary,
-      )
-    },
-    summary = {
-      if (server != null) {
-        Text(
-          text = server,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
-        )
-      } else {
-        Text(stringResource(StringsR.string.settings_library_audiobookshelf_summary))
-      }
-    },
-  )
-}
-
-@Composable
 private fun AudioSiloRow(
   server: String?,
   onClick: () -> Unit,
@@ -427,10 +394,8 @@ private fun LibrarySectionFoldersWithoutAccessPreview() {
     LibrarySection(
       folderNames = listOf("Audiobooks"),
       foldersWithoutAccess = true,
-      audiobookshelfServer = null,
       useGrid = false,
       onFoldersClick = {},
-      onAudiobookshelfClick = {},
       onUseGridChange = {},
     )
   }

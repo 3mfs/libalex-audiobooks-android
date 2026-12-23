@@ -67,8 +67,7 @@ import androidx.graphics.shapes.RoundedPolygon
 import coil3.compose.AsyncImage
 import java.text.NumberFormat
 import kotlinx.coroutines.launch
-import voice.core.audiobookshelf.download.BookDownloadState
-import voice.core.audiobookshelf.download.WaitingFor
+import voice.core.audiosilo.AudioSiloDownloadState
 import voice.core.data.BookCategory
 import voice.core.strings.R as StringsR
 import voice.core.ui.MorphShape
@@ -113,7 +112,7 @@ private val StatusOrder =
 internal fun BookActionsContent(
   book: BookOverviewItemViewState,
   source: BookSource?,
-  download: BookDownloadState?,
+  download: AudioSiloDownloadState?,
   bookSize: Long,
   category: BookCategory,
   items: List<BottomSheetItem>,
@@ -154,7 +153,7 @@ internal fun BookActionsContent(
             modifier = Modifier.entrance(entrance, 2 + index),
             supportingText = item.supportingText(download, bookSize),
             progress =
-              (download as? BookDownloadState.Downloading)?.progress?.takeIf {
+              (download as? AudioSiloDownloadState.Downloading)?.progress?.takeIf {
                 item == BottomSheetItem.StopDownload
               },
           )
@@ -587,7 +586,7 @@ internal fun ActionRow(
 
 @Composable
 private fun BottomSheetItem.supportingText(
-  download: BookDownloadState?,
+  download: AudioSiloDownloadState?,
   bookSize: Long,
 ): String? {
   val context = LocalContext.current
@@ -595,29 +594,16 @@ private fun BottomSheetItem.supportingText(
     BottomSheetItem.Download ->
       bookSize.takeIf { it > 0 }?.let { Formatter.formatShortFileSize(context, it) }
     BottomSheetItem.StopDownload -> {
-      val downloading = download as? BookDownloadState.Downloading ?: return null
-      when (downloading.waitingFor) {
-        WaitingFor.Wifi -> stringResource(StringsR.string.book_download_waiting_for_wifi)
-        WaitingFor.Connection ->
-          stringResource(StringsR.string.book_download_waiting_for_connection)
-        null ->
-          if (downloading.totalBytes > 0) {
-            stringResource(
-              StringsR.string.book_download_progress,
-              Formatter.formatShortFileSize(context, downloading.downloadedBytes),
-              Formatter.formatShortFileSize(context, downloading.totalBytes),
-            )
-          } else {
-            NumberFormat.getPercentInstance().format(downloading.progress)
-          }
-      }
+      val downloading = download as? AudioSiloDownloadState.Downloading ?: return null
+      val progress = downloading.progress ?: return null
+      NumberFormat.getPercentInstance().format(progress)
     }
     BottomSheetItem.RetryDownload -> stringResource(StringsR.string.book_download_failed)
     BottomSheetItem.RemoveDownload ->
-      (download as? BookDownloadState.Downloaded)?.let {
+      (download as? AudioSiloDownloadState.Downloaded)?.takeIf { bookSize > 0 }?.let {
         stringResource(
           StringsR.string.audiobookshelf_settings_downloads_used,
-          Formatter.formatShortFileSize(context, it.bytes),
+          Formatter.formatShortFileSize(context, bookSize),
         )
       }
     else -> null

@@ -24,8 +24,7 @@ import voice.navigation.Origin
 internal fun SelectFolder(
   onBack: () -> Unit,
   onAdd: (FileTypeSelection, Uri) -> Unit,
-  onConnectAudiobookshelf: () -> Unit,
-  onConnectAudioSilo: (() -> Unit)? = null,
+  onConnectAudioSilo: () -> Unit,
   onFolderPickerCancel: () -> Unit,
   onHelpAnswer: (FolderHelpAnswer) -> Unit,
   onOpenLibriVox: () -> Unit,
@@ -80,7 +79,6 @@ internal fun SelectFolder(
           onFolderPickerCancel()
         },
         onNoPicker = { help = FolderHelp.NoPicker },
-        onConnectAudiobookshelf = onConnectAudiobookshelf,
         onConnectAudioSilo = onConnectAudioSilo,
       )
     },
@@ -94,7 +92,7 @@ private fun SelectFolderPreview() {
     SelectFolder(
       onBack = {},
       onAdd = { _, _ -> },
-      onConnectAudiobookshelf = {},
+      onConnectAudioSilo = {},
       onFolderPickerCancel = {},
       onHelpAnswer = {},
       onOpenLibriVox = {},

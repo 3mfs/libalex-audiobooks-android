@@ -6,7 +6,6 @@ import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import kotlinx.coroutines.launch
 import voice.core.analytics.api.Analytics
-import voice.core.audiobookshelf.ServerAccount
 import voice.core.audiosilo.AudioSiloAccount
 import voice.core.common.DispatcherProvider
 import voice.core.common.MainScope
@@ -25,7 +24,6 @@ internal const val HELP_SURVEY_URL = "https://tally.so/r/Ge6Nqj"
 class AddContentViewModel(
   private val audiobookFolders: AudiobookFolders,
   private val navigator: Navigator,
-  private val serverAccount: ServerAccount,
   private val audioSiloAccount: AudioSiloAccount,
   private val analytics: Analytics,
   private val findBooksExperiment: FindBooksExperiment,
@@ -85,18 +83,6 @@ class AddContentViewModel(
   private val scope = MainScope(dispatcherProvider)
 
   // a connected server is managed in its settings, connecting another one there signs it out first
-  internal fun connectAudiobookshelf() {
-    scope.launch {
-      navigator.goTo(
-        if (serverAccount.isConnected()) {
-          Destination.AudiobookshelfSettings
-        } else {
-          Destination.AudiobookshelfLogin(origin)
-        },
-      )
-    }
-  }
-
   internal fun connectAudioSilo() {
     scope.launch {
       navigator.goTo(

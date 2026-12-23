@@ -4,10 +4,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
-import voice.core.audiobookshelf.ServerDownloads
-import voice.core.audiobookshelf.ServerLibrary
-import voice.core.audiobookshelf.download.BookDownloadState
-import voice.core.audiobookshelf.download.WaitingFor
+import voice.core.audiosilo.AudioSiloDownloadState
+import voice.core.audiosilo.AudioSiloDownloads
+import voice.core.audiosilo.AudioSiloLibrary
 import voice.core.data.Book
 import voice.core.data.BookId
 import voice.core.data.seriesLine
@@ -33,38 +32,37 @@ data class BookOverviewItemViewState(
 sealed interface DownloadBadge {
   data class Running(
     val progress: Float,
-    val waitingFor: WaitingFor?,
   ) : DownloadBadge
 
   data object Failed : DownloadBadge
 }
 
-internal fun BookDownloadState?.badge(): DownloadBadge? =
+internal fun AudioSiloDownloadState?.badge(): DownloadBadge? =
   when (this) {
-    is BookDownloadState.Downloading -> DownloadBadge.Running(progress, waitingFor)
-    BookDownloadState.Failed -> DownloadBadge.Failed
-    is BookDownloadState.Downloaded,
-    BookDownloadState.NotDownloaded,
+    is AudioSiloDownloadState.Downloading -> DownloadBadge.Running(progress ?: 0F)
+    AudioSiloDownloadState.Failed -> DownloadBadge.Failed
+    AudioSiloDownloadState.Downloaded,
+    AudioSiloDownloadState.NotDownloaded,
     null -> null
   }
 
 @Immutable
 internal data class ServerBookStates(
   val unavailable: Set<BookId>,
-  val downloads: Map<BookId, BookDownloadState>?,
+  val downloads: Map<BookId, AudioSiloDownloadState>?,
 )
 
 @Composable
 internal fun rememberServerBookStates(
-  serverLibrary: ServerLibrary,
-  serverDownloads: ServerDownloads,
+  audioSiloLibrary: AudioSiloLibrary,
+  audioSiloDownloads: AudioSiloDownloads,
 ): ServerBookStates {
   val unavailable = remember {
-    serverLibrary.unavailableBooks
+    audioSiloLibrary.unavailableBooks
   }
     .collectAsState(initial = emptySet())
     .value
-  val downloads = remember { serverDownloads.states }.collectAsState(initial = null).value
+  val downloads = remember { audioSiloDownloads.states }.collectAsState(initial = null).value
   return ServerBookStates(unavailable, downloads)
 }
 

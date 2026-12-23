@@ -1,9 +1,9 @@
 package voice.features.bookOverview.select
 
 import dev.zacsweers.metro.Inject
-import voice.core.audiobookshelf.ServerBookEdit
-import voice.core.audiobookshelf.ServerEdit
-import voice.core.audiobookshelf.ServerLibrary
+import voice.core.audiosilo.AudioSiloBookEdit
+import voice.core.audiosilo.AudioSiloEdit
+import voice.core.audiosilo.AudioSiloLibrary
 import voice.core.data.Book
 import voice.core.data.BookId
 import voice.core.data.BookMetadata
@@ -28,7 +28,7 @@ internal data class BooksEdited(
 @Inject
 class SelectedBooksEditor(
   private val repo: BookRepository,
-  private val serverLibrary: ServerLibrary,
+  private val audioSiloLibrary: AudioSiloLibrary,
 ) {
 
   internal suspend fun set(
@@ -58,22 +58,22 @@ class SelectedBooksEditor(
         // each of the other books would only wait for the timeout as well
         val result =
           if (notAllowed || unreachable) {
-            ServerEdit.Failed
+            AudioSiloEdit.Failed
           } else {
-            serverLibrary.updateBook(book.id, serverEdit(book, field, value))
+            audioSiloLibrary.updateBook(book.id, serverEdit(book, field, value))
           }
         when (result) {
           // a local edit from before the server edits can cover what the server has
-          ServerEdit.Saved -> undo[book.id] = field.of(book.content.metadata)
-          ServerEdit.NotAllowed -> {
+          AudioSiloEdit.Saved -> undo[book.id] = field.of(book.content.metadata)
+          AudioSiloEdit.NotAllowed -> {
             failed += book.id
             notAllowed = true
           }
-          ServerEdit.Unreachable -> {
+          AudioSiloEdit.Unreachable -> {
             failed += book.id
             unreachable = true
           }
-          ServerEdit.Failed -> failed += book.id
+          AudioSiloEdit.Failed -> failed += book.id
         }
       } else {
         // the undo puts back the edit, or lets the book follow its files again
@@ -96,11 +96,11 @@ private fun serverEdit(
   book: Book,
   field: BookField,
   value: String?,
-): ServerBookEdit =
+): AudioSiloBookEdit =
   when (field) {
     // the part goes along, or the server would lose it
-    BookField.Series -> ServerBookEdit(series = value.orEmpty(), part = book.content.metadata.part)
-    BookField.Author -> ServerBookEdit(author = value.orEmpty())
+    BookField.Series -> AudioSiloBookEdit(series = value.orEmpty(), part = book.content.metadata.part)
+    BookField.Author -> AudioSiloBookEdit(author = value.orEmpty())
   }
 
 internal fun BookField.of(book: Book): String? =

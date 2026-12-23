@@ -27,7 +27,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import voice.core.analytics.api.Analytics
-import voice.core.audiobookshelf.ServerLibrary
+import voice.core.audiosilo.AudioSiloLibrary
 import voice.core.common.DispatcherProvider
 import voice.core.common.MainScope
 import voice.core.data.Book
@@ -84,7 +84,7 @@ class BookPlayViewModel(
   private val kioskModeFeatureFlag: KioskModeFeatureFlag,
   private val historyRecorder: ListeningHistoryRecorder,
   private val clock: Clock,
-  private val serverLibrary: ServerLibrary,
+  private val audioSiloLibrary: AudioSiloLibrary,
   private val lastPlaybackSpeedStore: LastPlaybackSpeedStore,
   private val playerTimesStore: PlayerTimesStore,
   private val analytics: Analytics,
@@ -159,7 +159,7 @@ class BookPlayViewModel(
         1
     val lastJump = remember { historyRecorder.lastJump }.collectAsState().value
     val unavailableBooks = remember {
-      serverLibrary.unavailableBooks
+      audioSiloLibrary.unavailableBooks
     }
       .collectAsState(initial = emptySet())
       .value

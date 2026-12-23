@@ -4,12 +4,9 @@ package voice.features.bookOverview.views
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
@@ -19,7 +16,6 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -31,8 +27,8 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,7 +39,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -63,7 +58,7 @@ import voice.core.common.rootGraphAs
 import voice.core.data.BookCategory
 import voice.core.data.BookId
 import voice.core.strings.R as StringsR
-import voice.core.ui.PlayButton
+import voice.core.ui.LocalSuppressMiniplayer
 import voice.core.ui.VoiceTheme
 import voice.features.bookOverview.di.BookOverviewGraph
 import voice.features.bookOverview.overview.AuthorEntryViewState
@@ -249,6 +244,16 @@ internal fun BookOverview(
   val scrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
   val gridState = rememberLazyGridState()
   var showFilterSheet by rememberSaveable { mutableStateOf(false) }
+  val showMiniplayer =
+    viewState.playButtonState != null &&
+      viewState.hero != null &&
+      viewState.selection == null
+  val suppressMiniplayer = LocalSuppressMiniplayer.current
+  val inSelection = viewState.selection != null
+  DisposableEffect(inSelection, suppressMiniplayer) {
+    suppressMiniplayer(inSelection)
+    onDispose { suppressMiniplayer(false) }
+  }
   LaunchedEffect(scrollBehavior, gridState) {
     // the bar adds up scroll deltas to tell whether the library is under it. They drift when books
     // above the visible ones change, which kept the bar tinted with the library at the top.
@@ -291,34 +296,16 @@ internal fun BookOverview(
         hostState = snackbarHostState,
         // the toolbar isn't the Scaffold's own, so the Scaffold doesn't keep the snackbar above it
         modifier =
-          if (viewState.selection != null) {
+          if (viewState.selection != null || showMiniplayer) {
             Modifier.navigationBarsPadding()
               .padding(
                 bottom =
-                  FloatingToolbarDefaults.ScreenOffset + FloatingToolbarDefaults.ContainerSize,
+                  FloatingToolbarDefaults.ScreenOffset + FloatingToolbarDefaults.ContainerSize + 12.dp,
               )
           } else {
             Modifier
           },
       )
-    },
-    floatingActionButton = {
-      val playButtonState = viewState.playButtonState
-      AnimatedVisibility(
-        visible =
-          playButtonState != null &&
-            viewState.selection == null &&
-            !gridState.heroPlayButtonVisible(),
-        enter = scaleIn() + fadeIn(),
-        exit = scaleOut() + fadeOut(),
-      ) {
-        PlayButton(
-          playing = playButtonState == BookOverviewViewState.PlayButtonState.Playing,
-          onClick = { viewState.hero?.value?.id?.let(onPlayButtonClick) },
-          modifier = Modifier.navigationBarsPadding(),
-          size = 64.dp,
-        )
-      }
     },
     contentWindowInsets = WindowInsets(0, 0, 0, 0),
   ) { contentPadding ->
@@ -378,22 +365,6 @@ internal fun BookOverview(
       onDismiss = { showFilterSheet = false },
     )
   }
-}
-
-/** Whether the hero card's play button is on screen, which makes a floating one redundant. */
-@Composable
-private fun LazyGridState.heroPlayButtonVisible(): Boolean {
-  // the play button sits at the bottom of the card
-  val playButtonInset = with(LocalDensity.current) { 56.dp.roundToPx() }
-  val visible by
-    remember(this, playButtonInset) {
-      derivedStateOf {
-        val hero = layoutInfo.visibleItemsInfo.firstOrNull { it.key == HERO_KEY }
-        hero != null &&
-          hero.offset.y + hero.size.height - playButtonInset > layoutInfo.viewportStartOffset
-      }
-    }
-  return visible
 }
 
 @Suppress("ComposePreviewPublic")

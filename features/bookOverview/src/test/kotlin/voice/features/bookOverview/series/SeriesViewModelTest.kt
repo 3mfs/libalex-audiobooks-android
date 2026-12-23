@@ -20,7 +20,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import voice.core.audiobookshelf.download.BookDownloadState
+import voice.core.audiosilo.AudioSiloDownloadState
 import voice.core.common.DispatcherProvider
 import voice.core.data.Book
 import voice.core.data.BookId
@@ -59,7 +59,7 @@ class SeriesViewModelTest {
   private val books = MutableStateFlow<List<Book>>(emptyList())
   private val playStateManager = PlayStateManager()
   private val unavailable = MutableStateFlow<Set<BookId>>(emptySet())
-  private val downloads = MutableStateFlow<Map<BookId, BookDownloadState>>(emptyMap())
+  private val downloads = MutableStateFlow<Map<BookId, AudioSiloDownloadState>>(emptyMap())
 
   @Test
   fun `the books are in order and the header names their author once`() = runTest {
@@ -103,7 +103,7 @@ class SeriesViewModelTest {
     val second = book(series = "Saga", part = "2")
     books.value = listOf(first, second)
     unavailable.value = setOf(first.id)
-    downloads.value = mapOf(second.id to BookDownloadState.Failed)
+    downloads.value = mapOf(second.id to AudioSiloDownloadState.Failed)
 
     testState {
       // the server's states arrive after the books
@@ -279,11 +279,11 @@ class SeriesViewModelTest {
       playerController = playerController,
       currentBookStore = CurrentBookStore(currentBookStore),
       playStateManager = playStateManager,
-      serverLibrary =
+      audioSiloLibrary =
         mockk {
           every { unavailableBooks } returns unavailable
         },
-      serverDownloads =
+      audioSiloDownloads =
         mockk {
           every { states } returns downloads
         },

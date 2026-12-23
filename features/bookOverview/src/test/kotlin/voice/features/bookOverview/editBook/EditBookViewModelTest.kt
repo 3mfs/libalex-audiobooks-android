@@ -19,9 +19,9 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import voice.core.audiobookshelf.ServerBookEdit
-import voice.core.audiobookshelf.ServerEdit
-import voice.core.audiobookshelf.ServerLibrary
+import voice.core.audiosilo.AudioSiloBookEdit
+import voice.core.audiosilo.AudioSiloEdit
+import voice.core.audiosilo.AudioSiloLibrary
 import voice.core.data.Book
 import voice.core.data.BookId
 import voice.core.data.CustomMetadata
@@ -42,8 +42,8 @@ class EditBookViewModelTest {
       coEvery { updateCustomMetadata(book.id, capture(update)) } returns Unit
     }
   private val serverLibrary =
-    mockk<ServerLibrary> {
-      coEvery { updateBook(any(), any()) } returns ServerEdit.Saved
+    mockk<AudioSiloLibrary>(relaxUnitFun = true) {
+      coEvery { updateBook(any(), any()) } returns AudioSiloEdit.Saved
     }
   private val viewModel = EditBookViewModel(repo, serverLibrary)
   private val serverBook =
@@ -51,7 +51,7 @@ class EditBookViewModelTest {
       name = "Leviathan Wakes",
       series = "The Expanse",
       part = "1",
-      id = BookId("abs://item/item"),
+      id = BookId("silo://book/1/item"),
     )
 
   @BeforeTest
@@ -257,9 +257,9 @@ class EditBookViewModelTest {
       advanceUntilIdle()
       coVerify {
         val _ =
-          serverLibrary.updateBook(serverBook.id, ServerBookEdit(series = "Expanse", part = "2"))
+          serverLibrary.updateBook(serverBook.id, AudioSiloBookEdit(series = "Expanse", part = "2"))
       }
-      assertEquals(ServerEdit.Saved, viewModel.state.value?.serverResult)
+      assertEquals(AudioSiloEdit.Saved, viewModel.state.value?.serverResult)
       assertFalse(viewModel.state.value!!.saving)
     }
 
@@ -273,7 +273,7 @@ class EditBookViewModelTest {
       viewModel.onConfirm()
       advanceUntilIdle()
 
-      val edit = ServerBookEdit(title = "Caliban's War", series = "The Expanse", part = "2")
+      val edit = AudioSiloBookEdit(title = "Caliban's War", series = "The Expanse", part = "2")
       coVerify {
         val _ = serverLibrary.updateBook(serverBook.id, edit)
       }
@@ -282,14 +282,14 @@ class EditBookViewModelTest {
   @Test
   fun `a server that didn't take the series keeps what the listener typed`() =
     runTest(dispatcher) {
-      coEvery { serverLibrary.updateBook(any(), any()) } returns ServerEdit.NotAllowed
+      coEvery { serverLibrary.updateBook(any(), any()) } returns AudioSiloEdit.NotAllowed
       openServerBook()
       viewModel.onSeriesChange("Expanse")
 
       viewModel.onConfirm()
       advanceUntilIdle()
 
-      assertEquals(ServerEdit.NotAllowed, viewModel.state.value?.serverResult)
+      assertEquals(AudioSiloEdit.NotAllowed, viewModel.state.value?.serverResult)
       assertEquals("Expanse", viewModel.state.value?.series)
     }
 
@@ -301,7 +301,7 @@ class EditBookViewModelTest {
       viewModel.onConfirm()
       advanceUntilIdle()
 
-      assertEquals(ServerEdit.Saved, viewModel.state.value?.serverResult)
+      assertEquals(AudioSiloEdit.Saved, viewModel.state.value?.serverResult)
       coVerify(exactly = 0) {
         val _ = serverLibrary.updateBook(any(), any())
       }

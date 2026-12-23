@@ -14,12 +14,18 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -38,7 +44,11 @@ import voice.app.navigation.OverlaySceneStrategy
 import voice.app.navigation.StartDestinationProvider
 import voice.core.analytics.api.Analytics
 import voice.core.common.rootGraphAs
+import voice.core.data.repo.BookRepository
+import voice.core.data.store.CurrentBookStore
 import voice.core.logging.api.Logger
+import voice.core.playback.PlayerController
+import voice.core.playback.playstate.PlayStateManager
 import voice.core.ui.CoverColorsStore
 import voice.core.ui.CoverSeedColors
 import voice.core.ui.LocalCoverSeedColors
@@ -47,6 +57,7 @@ import voice.core.ui.LocalSharedTransitionScope
 import voice.core.ui.LocalSharesCovers
 import voice.core.ui.LocalSharesSeriesCovers
 import voice.core.ui.LocalSplashScreenHolds
+import voice.core.ui.LocalSuppressMiniplayer
 import voice.core.ui.PlayerDrag
 import voice.core.ui.PureBlackStore
 import voice.core.ui.SplashScreenHolds
@@ -82,6 +93,14 @@ class MainActivity : AppCompatActivity() {
   @Inject private lateinit var coverColorsStore: CoverColorsStore
 
   @Inject private lateinit var coverSeedColors: CoverSeedColors
+
+  @Inject private lateinit var currentBookStore: CurrentBookStore
+
+  @Inject private lateinit var bookRepository: BookRepository
+
+  @Inject private lateinit var playerController: PlayerController
+
+  @Inject private lateinit var playStateManager: PlayStateManager
 
   private val splashScreenHolds = SplashScreenHolds()
   private var contentComposed = false
@@ -134,6 +153,7 @@ class MainActivity : AppCompatActivity() {
         val density = LocalDensity.current
         val windowWidth = LocalWindowInfo.current.containerSize.width
         val playerDrag = remember { PlayerDrag() }
+        var miniplayerSuppressed by remember { mutableStateOf(false) }
 
         // lets the smoke tests find controls by their test tag
         SharedTransitionLayout(Modifier.semantics { testTagsAsResourceId = true }) {
@@ -144,50 +164,64 @@ class MainActivity : AppCompatActivity() {
             LocalCoverSeedColors provides coverSeedColors.takeIf { coverColors },
             LocalSplashScreenHolds provides splashScreenHolds,
             LocalPlayerDrag provides playerDrag,
+            LocalSuppressMiniplayer provides { miniplayerSuppressed = it },
           ) {
-            NavDisplay(
-              backStack = backStack,
-              sceneStrategies = listOf(bottomSheetStrategy, dialogStrategy, overlayStrategy),
-              sharedTransitionScope = this,
-              transitionSpec = {
-                if (
-                  isSharedElementTransition(initialState.destination(), targetState.destination())
-                ) {
-                  SharedElementFadeEnterTransition togetherWith SharedElementFadeExitTransition
-                } else {
-                  SharedXAxisEnterTransition(windowWidth) togetherWith
-                    SharedXAxisExitTransition(density)
-                }
-              },
-              popTransitionSpec = {
-                if (
-                  isSharedElementTransition(initialState.destination(), targetState.destination())
-                ) {
-                  SharedElementFadeEnterTransition togetherWith SharedElementFadeExitTransition
-                } else {
-                  SharedZAxisEnterTransition togetherWith SharedZAxisExitTransition
-                }
-              },
-              predictivePopTransitionSpec = {
-                if (playerDrag.active) {
-                  dragDownTransform()
-                } else if (
-                  isSharedElementTransition(initialState.destination(), targetState.destination())
-                ) {
-                  SharedElementFadeEnterTransition togetherWith SharedElementFadeExitTransition
-                } else {
-                  SharedZAxisEnterTransition togetherWith SharedZAxisExitTransition
-                }
-              },
-              onBack = {
-                if (backStack.size > 1) {
-                  backStack.removeLastOrNull()
-                }
-              },
-              entryProvider = { key ->
-                navEntryResolver.create(key)
-              },
-            )
+            Box(Modifier.fillMaxSize()) {
+              NavDisplay(
+                backStack = backStack,
+                sceneStrategies = listOf(bottomSheetStrategy, dialogStrategy, overlayStrategy),
+                sharedTransitionScope = this@SharedTransitionLayout,
+                transitionSpec = {
+                  if (
+                    isSharedElementTransition(initialState.destination(), targetState.destination())
+                  ) {
+                    SharedElementFadeEnterTransition togetherWith SharedElementFadeExitTransition
+                  } else {
+                    SharedXAxisEnterTransition(windowWidth) togetherWith
+                      SharedXAxisExitTransition(density)
+                  }
+                },
+                popTransitionSpec = {
+                  if (
+                    isSharedElementTransition(initialState.destination(), targetState.destination())
+                  ) {
+                    SharedElementFadeEnterTransition togetherWith SharedElementFadeExitTransition
+                  } else {
+                    SharedZAxisEnterTransition togetherWith SharedZAxisExitTransition
+                  }
+                },
+                predictivePopTransitionSpec = {
+                  if (playerDrag.active) {
+                    dragDownTransform()
+                  } else if (
+                    isSharedElementTransition(initialState.destination(), targetState.destination())
+                  ) {
+                    SharedElementFadeEnterTransition togetherWith SharedElementFadeExitTransition
+                  } else {
+                    SharedZAxisEnterTransition togetherWith SharedZAxisExitTransition
+                  }
+                },
+                onBack = {
+                  if (backStack.size > 1) {
+                    backStack.removeLastOrNull()
+                  }
+                },
+                entryProvider = { key ->
+                  navEntryResolver.create(key)
+                },
+              )
+              val showMiniplayer =
+                !miniplayerSuppressed && backStack.lastOrNull()?.showsMiniplayer() == true
+              MiniplayerOverlay(
+                currentBookStore = currentBookStore,
+                bookRepository = bookRepository,
+                playerController = playerController,
+                playStateManager = playStateManager,
+                navigator = navigator,
+                visible = showMiniplayer,
+                modifier = Modifier.align(Alignment.BottomCenter),
+              )
+            }
           }
         }
 

@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import voice.core.audiosilo.account.AudioSiloAccountStore
+import voice.core.audiosilo.sync.AudioSiloListeningReporter
 import voice.core.audiosilo.sync.AudioSiloProgressSync
 import voice.core.audiosilo.sync.AudioSiloSync
 import voice.core.common.DispatcherProvider
@@ -25,6 +26,7 @@ internal constructor(
   private val accountStore: AudioSiloAccountStore,
   private val sync: AudioSiloSync,
   private val progressSync: AudioSiloProgressSync,
+  private val listeningReporter: AudioSiloListeningReporter,
   private val playStateManager: PlayStateManager,
   dispatcherProvider: DispatcherProvider,
 ) : AppInitializer {
@@ -33,6 +35,7 @@ internal constructor(
   private var lastPlayingBook: BookId? = null
 
   override fun onAppStart(application: Application) {
+    listeningReporter.start(scope)
     scope.launch {
       accountStore.data.filterNotNull().distinctUntilChanged().collect {
         sync.sync()

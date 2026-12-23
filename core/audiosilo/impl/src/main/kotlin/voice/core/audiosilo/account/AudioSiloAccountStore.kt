@@ -58,3 +58,20 @@ internal class AudioSiloSyncedProgressStore(
     ),
   )
 }
+
+@SingleIn(AppScope::class)
+internal class AudioSiloSyncedBookmarksStore(
+  store: DataStore<Map<String, String>>,
+) : DataStore<Map<String, String>> by store {
+
+  @Inject
+  constructor(
+    factory: VoiceDataStoreFactory,
+  ) : this(
+    factory.create(
+      MapSerializer(String.serializer(), String.serializer()),
+      emptyMap(),
+      "audiosiloSyncedBookmarks",
+    ),
+  )
+}

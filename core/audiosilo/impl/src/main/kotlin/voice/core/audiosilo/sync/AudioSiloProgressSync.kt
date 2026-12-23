@@ -53,7 +53,7 @@ internal class AudioSiloProgressSync(
       val remote = byBookId[book.id.value]
       val synced = syncedMap[book.id.value]
       val localWithOverlay =
-        playerController.livePlaybackStateFlow(book.id).first()?.let(book::overlay) ?: book
+        playerController.livePlaybackState(book.id)?.let(book::overlay) ?: book
       val localPosMs = localWithOverlay.position
       val localUpdatedMs = localWithOverlay.content.lastPlayedAt.toEpochMilliseconds()
       val remoteUpdatedMs =

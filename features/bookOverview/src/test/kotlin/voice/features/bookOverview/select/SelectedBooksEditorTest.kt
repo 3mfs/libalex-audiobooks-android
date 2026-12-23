@@ -7,8 +7,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.test.runTest
-import voice.core.audiobookshelf.ServerEdit
-import voice.core.audiobookshelf.ServerLibrary
+import voice.core.audiosilo.AudioSiloEdit
+import voice.core.audiosilo.AudioSiloLibrary
 import voice.core.data.Book
 import voice.core.data.BookId
 import voice.core.data.repo.BookRepository
@@ -16,14 +16,14 @@ import voice.features.bookOverview.book
 
 class SelectedBooksEditorTest {
 
-  private val serverLibrary = mockk<ServerLibrary>()
+  private val serverLibrary = mockk<AudioSiloLibrary>()
 
   @Test
   fun `one book that fails on the server doesn't stop the others`() = runTest {
     val failing = serverBook()
     val other = serverBook()
-    coEvery { serverLibrary.updateBook(failing.id, any()) } returns ServerEdit.Failed
-    coEvery { serverLibrary.updateBook(other.id, any()) } returns ServerEdit.Saved
+    coEvery { serverLibrary.updateBook(failing.id, any()) } returns AudioSiloEdit.Failed
+    coEvery { serverLibrary.updateBook(other.id, any()) } returns AudioSiloEdit.Saved
 
     val edited = editor(failing, other).set(BookField.Author, listOf(failing.id, other.id), "New")
 
@@ -34,7 +34,7 @@ class SelectedBooksEditorTest {
   @Test
   fun `once the server can't be reached, the other server books are not sent`() = runTest {
     val books = List(3) { serverBook() }
-    coEvery { serverLibrary.updateBook(any(), any()) } returns ServerEdit.Unreachable
+    coEvery { serverLibrary.updateBook(any(), any()) } returns AudioSiloEdit.Unreachable
 
     val edited = editor(*books.toTypedArray()).set(BookField.Author, books.map { it.id }, "New")
 
@@ -50,5 +50,5 @@ class SelectedBooksEditorTest {
     return SelectedBooksEditor(repo, serverLibrary)
   }
 
-  private fun serverBook(): Book = book(id = BookId("abs://item/${Uuid.random()}"))
+  private fun serverBook(): Book = book(id = BookId("silo://book/1/${Uuid.random()}"))
 }

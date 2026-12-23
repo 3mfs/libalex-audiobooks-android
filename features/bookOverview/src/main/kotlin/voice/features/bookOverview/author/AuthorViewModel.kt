@@ -16,8 +16,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.serialization.SerializationException
-import voice.core.audiobookshelf.ServerDownloads
-import voice.core.audiobookshelf.ServerLibrary
+import voice.core.audiosilo.AudioSiloDownloads
+import voice.core.audiosilo.AudioSiloLibrary
 import voice.core.common.DispatcherProvider
 import voice.core.common.MainScope
 import voice.core.data.BookCategory
@@ -40,8 +40,8 @@ import voice.navigation.Navigator
 class AuthorViewModel(
   private val repo: BookRepository,
   private val navigator: Navigator,
-  private val serverLibrary: ServerLibrary,
-  private val serverDownloads: ServerDownloads,
+  private val audioSiloLibrary: AudioSiloLibrary,
+  private val audioSiloDownloads: AudioSiloDownloads,
   private val authorInfoLookup: AuthorInfoLookup,
   dispatcherProvider: DispatcherProvider,
   @Assisted private val name: String?,
@@ -60,7 +60,7 @@ class AuthorViewModel(
   @Composable
   internal fun viewState(): AuthorViewState? {
     val books = remember { repo.flow() }.collectAsState(initial = null).value ?: return null
-    val serverStates = rememberServerBookStates(serverLibrary, serverDownloads)
+    val serverStates = rememberServerBookStates(audioSiloLibrary, audioSiloDownloads)
     val authorInfo = info.collectAsState().value
     val authorBooks = remember(books) { books.byAuthor(name) }
     LaunchedEffect(authorBooks.isEmpty()) {

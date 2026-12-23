@@ -15,6 +15,30 @@ interface AudioSiloLibrary {
   val libraries: Flow<List<AudioSiloPickedLibrary>>
 
   fun sync(force: Boolean = false)
+
+  suspend fun updateBook(
+    bookId: BookId,
+    edit: AudioSiloBookEdit,
+  ): AudioSiloEdit
+
+  suspend fun uploadCover(
+    bookId: BookId,
+    jpeg: ByteArray,
+  ): AudioSiloEdit
+}
+
+data class AudioSiloBookEdit(
+  val title: String? = null,
+  val author: String? = null,
+  val series: String? = null,
+  val part: String? = null,
+)
+
+enum class AudioSiloEdit {
+  Saved,
+  NotAllowed,
+  Unreachable,
+  Failed,
 }
 
 data class AudioSiloPickedLibrary(

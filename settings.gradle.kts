@@ -135,12 +135,6 @@ include(":core:featureflag")
 
 include(":core:kioskmode")
 
-include(":core:audiobookshelf:api")
-
-include(":core:audiobookshelf:impl")
-
-include(":features:audiobookshelf")
-
 include(":core:audiosilo:api")
 
 include(":core:audiosilo:impl")

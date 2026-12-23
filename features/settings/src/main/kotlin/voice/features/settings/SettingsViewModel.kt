@@ -19,7 +19,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import voice.core.analytics.api.Analytics
 import voice.core.analytics.api.AnalyticsConsentStore
-import voice.core.audiobookshelf.ServerAccount
 import voice.core.audiosilo.AudioSiloAccount
 import voice.core.common.AppInfoProvider
 import voice.core.common.DispatcherProvider
@@ -70,7 +69,6 @@ class SettingsViewModel(
   private val supporterStatusStore: SupporterStatusStore,
   private val zone: () -> ZoneId,
   private val dispatcherProvider: DispatcherProvider,
-  private val serverAccount: ServerAccount,
   private val audioSiloAccount: AudioSiloAccount,
   private val analytics: Analytics,
 ) : SettingsListener {
@@ -137,13 +135,8 @@ class SettingsViewModel(
     }
       .collectAsState(initial = null)
       .value
-    val audiobookshelfServer = remember {
-      serverAccount.serverName.map(::AudiobookshelfServerName)
-    }
-      .collectAsState(initial = null)
-      .value
     val audioSiloServer = remember {
-      audioSiloAccount.serverName.map(::AudiobookshelfServerName)
+      audioSiloAccount.serverName.map(::AudioSiloServerName)
     }
       .collectAsState(initial = null)
       .value
@@ -165,7 +158,6 @@ class SettingsViewModel(
         foldersWithoutAccess == null ||
         showDeveloperMenu == null ||
         supporterStatus == null ||
-        audiobookshelfServer == null ||
         audioSiloServer == null
     ) {
       return null
@@ -202,13 +194,12 @@ class SettingsViewModel(
         },
       folderNames = folderNames,
       foldersWithoutAccess = foldersWithoutAccess,
-      audiobookshelfServer = audiobookshelfServer.name,
       audioSiloServer = audioSiloServer.name,
     )
   }
 
   /** Tells a server that is still loading apart from no server at all. */
-  private data class AudiobookshelfServerName(val name: String?)
+  private data class AudioSiloServerName(val name: String?)
 
   private fun folderNames(): Flow<List<String>> {
     if (kioskModeFeatureFlag.get()) {
@@ -321,18 +312,6 @@ class SettingsViewModel(
 
   override fun openFolderPicker() {
     navigator.goTo(Destination.FolderPicker)
-  }
-
-  override fun openAudiobookshelf() {
-    mainScope.launch {
-      navigator.goTo(
-        if (serverAccount.isConnected()) {
-          Destination.AudiobookshelfSettings
-        } else {
-          Destination.AudiobookshelfLogin(Origin.Default)
-        },
-      )
-    }
   }
 
   override fun openAudioSilo() {

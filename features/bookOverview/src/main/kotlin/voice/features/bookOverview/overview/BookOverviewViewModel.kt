@@ -26,9 +26,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import voice.core.audiobookshelf.ServerDownloads
-import voice.core.audiobookshelf.ServerLibrary
-import voice.core.audiobookshelf.download.BookDownloadState
 import voice.core.audiosilo.AudioSiloDownloadState
 import voice.core.audiosilo.AudioSiloDownloads
 import voice.core.audiosilo.AudioSiloLibrary
@@ -92,8 +89,6 @@ class BookOverviewViewModel(
   private val deviceHasStoragePermissionBug: DeviceHasStoragePermissionBug,
   private val kioskModeFeatureFlag: KioskModeFeatureFlag,
   private val dispatcherProvider: DispatcherProvider,
-  private val serverLibrary: ServerLibrary,
-  private val serverDownloads: ServerDownloads,
   private val audioSiloLibrary: AudioSiloLibrary,
   private val audioSiloDownloads: AudioSiloDownloads,
   private val audiobookFolders: AudiobookFolders,
@@ -129,7 +124,6 @@ class BookOverviewViewModel(
 
   fun attach() {
     mediaScanner.scan()
-    serverLibrary.sync()
     audioSiloLibrary.sync()
   }
 
@@ -157,40 +151,9 @@ class BookOverviewViewModel(
       .collectAsState(initial = null)
       .value
     val scanning = remember { mediaScanner.scannerActive }.collectAsState(initial = false).value
-    val syncing = remember { serverLibrary.syncing }.collectAsState(initial = false).value
     val siloSyncing = remember { audioSiloLibrary.syncing }.collectAsState(initial = false).value
-    val scannerActive = scanning || syncing || siloSyncing
-    val serverStates = rememberServerBookStates(serverLibrary, serverDownloads)
-    val siloDownloadStates = remember {
-      audioSiloDownloads.states
-    }
-      .collectAsState(initial = null)
-      .value
-    val siloUnavailable = remember {
-      audioSiloLibrary.unavailableBooks
-    }
-      .collectAsState(initial = emptySet())
-      .value
-    val downloadStates =
-      remember(serverStates.downloads, siloDownloadStates) {
-        val abs = serverStates.downloads ?: emptyMap()
-        val silo =
-          siloDownloadStates?.mapValues { (_, s) ->
-            when (s) {
-              AudioSiloDownloadState.NotDownloaded -> BookDownloadState.NotDownloaded
-              is AudioSiloDownloadState.Downloading ->
-                BookDownloadState.Downloading(
-                  progress = s.progress ?: 0F,
-                  downloadedBytes = 0L,
-                  totalBytes = 0L,
-                  waitingFor = null,
-                )
-              AudioSiloDownloadState.Downloaded -> BookDownloadState.Downloaded(0L)
-              AudioSiloDownloadState.Failed -> BookDownloadState.Failed
-            }
-          } ?: emptyMap()
-        if (serverStates.downloads == null && siloDownloadStates == null) null else abs + silo
-      }
+    val scannerActive = scanning || siloSyncing
+    val serverStates = rememberServerBookStates(audioSiloLibrary, audioSiloDownloads)
     val gridMode = remember { gridModeStore.data }.collectAsState(initial = null).value
     val hasFoldersWithoutAccess = remember {
       audiobookFolders.withoutAccess().map { folders -> folders.values.any { it.isNotEmpty() } }
@@ -236,7 +199,7 @@ class BookOverviewViewModel(
         showNotDownloadedBooks == null ||
         grouping == null ||
         // server books would pop in and out of the library while their downloads load
-        (downloadStates == null && library.books.any { it.id.isRemote })
+        (serverStates.downloads == null && library.books.any { it.id.isRemote })
     ) {
       return BookOverviewViewState.Loading
     }
@@ -244,7 +207,7 @@ class BookOverviewViewModel(
     fun Book.notDownloaded() =
       id.isRemote &&
         id != currentBook.id &&
-        downloadStates?.get(id) !is BookDownloadState.Downloaded
+        serverStates.downloads?.get(id) !is AudioSiloDownloadState.Downloaded
     fun Book.passesHiddenFilter() = showHiddenBooks || !custom.hidden
     fun Book.passesNotDownloadedFilter() = showNotDownloadedBooks || !notDownloaded()
     // each count is what its switch changes, with the other switch as it is
@@ -255,7 +218,7 @@ class BookOverviewViewModel(
     val books =
       remember(
         library,
-        downloadStates,
+        serverStates.downloads,
         currentBook,
         showHiddenBooks,
         showNotDownloadedBooks,
@@ -330,8 +293,8 @@ class BookOverviewViewModel(
       itemViewState(
         currentBookId = currentBookId,
         livePlaybackState = { livePlaybackState.value },
-        unavailable = id in serverStates.unavailable || id in siloUnavailable,
-        download = downloadStates?.get(id).badge(),
+        unavailable = id in serverStates.unavailable,
+        download = serverStates.downloads?.get(id).badge(),
       )
 
     val currentBookItem = currentBookId?.let { id -> books.find { it.id == id } }
@@ -464,7 +427,7 @@ class BookOverviewViewModel(
   }
 
   private fun sources(): Flow<List<Pair<LibrarySource, String>>> {
-    return combine(audiobookFolders.all(), serverLibrary.libraries) { folders, libraries ->
+    return combine(audiobookFolders.all(), audioSiloLibrary.libraries) { folders, libraries ->
       // a book that is a folder or a file of its own can be hidden on its own
       val sourceFolders =
         listOf(FolderType.Root, FolderType.Author, FolderType.Auto).flatMap {
@@ -473,7 +436,7 @@ class BookOverviewViewModel(
       sourceFolders
         .map { LibrarySource.Folder(it.uri.toString()) to it.documentFile.nameWithoutExtension() }
         .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.second }) +
-        libraries.map { LibrarySource.ServerLibrary(it.id) to it.name }
+        libraries.map { LibrarySource.ServerLibrary(it.id.toString()) to it.name }
     }
   }
 

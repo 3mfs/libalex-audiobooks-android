@@ -50,8 +50,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
-import voice.core.audiobookshelf.ServerEdit
-import voice.core.audiobookshelf.ServerLibrary
+import voice.core.audiosilo.AudioSiloEdit
+import voice.core.audiosilo.AudioSiloLibrary
 import voice.core.common.rootGraphAs
 import voice.core.data.BookId
 import voice.core.data.isRemote
@@ -66,7 +66,7 @@ import voice.navigation.Navigator
 @ContributesTo(AppScope::class)
 interface EditCoverComponent {
   val coverSaver: CoverSaver
-  val serverLibrary: ServerLibrary
+  val audioSiloLibrary: AudioSiloLibrary
 }
 
 @BindingContainer
@@ -94,7 +94,7 @@ fun EditCoverDialog(
   val scope = rememberCoroutineScope()
   var crop: Rect? by remember { mutableStateOf(null) }
   var saving by remember { mutableStateOf(false) }
-  var saveError by remember { mutableStateOf<ServerEdit?>(null) }
+  var saveError by remember { mutableStateOf<AudioSiloEdit?>(null) }
   val colors = MaterialTheme.colorScheme
   Surface(
     modifier = modifier,
@@ -131,7 +131,7 @@ fun EditCoverDialog(
       )
       if (saveError != null) {
         Text(
-          text = stringResource(if (saveError == ServerEdit.NotAllowed) StringsR.string.book_edit_server_not_allowed else StringsR.string.book_edit_server_failed),
+          text = stringResource(if (saveError == AudioSiloEdit.NotAllowed) StringsR.string.book_edit_server_not_allowed else StringsR.string.book_edit_server_failed),
           color = MaterialTheme.colorScheme.error,
         )
       }
@@ -170,9 +170,9 @@ fun EditCoverDialog(
                     output.toByteArray()
                   }
                 }
-                val server = rootGraphAs<EditCoverComponent>().serverLibrary
+                val server = rootGraphAs<EditCoverComponent>().audioSiloLibrary
                 val result = server.uploadCover(bookId, bytes)
-                if (result == ServerEdit.Saved) {
+                if (result == AudioSiloEdit.Saved) {
                   server.sync(force = true)
                   onDismiss()
                 } else {
@@ -186,7 +186,7 @@ fun EditCoverDialog(
                 }
                 onDismiss()
               } else {
-                saveError = ServerEdit.Failed
+                saveError = AudioSiloEdit.Failed
                 saving = false
               }
             }

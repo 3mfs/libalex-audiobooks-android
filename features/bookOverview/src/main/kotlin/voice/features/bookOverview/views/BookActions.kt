@@ -149,8 +149,6 @@ private fun BookActions(
         onAuthorChange = editBookViewModel::onAuthorChange,
         onSeriesChange = editBookViewModel::onSeriesChange,
         onPartChange = editBookViewModel::onPartChange,
-        onSearchMetadata = editBookViewModel::searchMetadata,
-        onSelectMetadata = editBookViewModel::selectMetadata,
         onConfirm = {
           editBookViewModel.onConfirm()
           closeIfDone()

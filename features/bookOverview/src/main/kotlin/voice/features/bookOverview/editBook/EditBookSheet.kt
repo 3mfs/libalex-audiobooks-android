@@ -69,8 +69,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.launch
-import voice.core.audiobookshelf.ServerEdit
-import voice.core.audiobookshelf.ServerMetadata
+import voice.core.audiosilo.AudioSiloEdit
 import voice.core.data.BookId
 import voice.core.strings.R as StringsR
 import voice.core.ui.R as UiR
@@ -88,15 +87,9 @@ internal fun EditBookSheet(
   onAuthorChange: (String) -> Unit,
   onSeriesChange: (String) -> Unit,
   onPartChange: (String) -> Unit,
-  onSearchMetadata: (String, String, String) -> Unit,
-  onSelectMetadata: (ServerMetadata) -> Unit,
   onConfirm: () -> Unit,
   onDismiss: () -> Unit,
 ) {
-  var showMetadataSearch by remember { mutableStateOf(false) }
-  if (showMetadataSearch) {
-    MetadataSearchDialog(viewState, onSearchMetadata, { result -> onSelectMetadata(result); showMetadataSearch = false }, { showMetadataSearch = false })
-  }
   val sheetState =
     rememberBottomSheetState(
       initialValue = Hidden,
@@ -119,7 +112,7 @@ internal fun EditBookSheet(
   }
   val dismiss by rememberUpdatedState(onDismiss)
   LaunchedEffect(viewState.serverResult) {
-    if (viewState.serverResult == ServerEdit.Saved) hideThen(dismiss)
+    if (viewState.serverResult == AudioSiloEdit.Saved) hideThen(dismiss)
   }
   ModalBottomSheet(
     onDismissRequest = { if (!closing) onDismiss() },
@@ -139,7 +132,6 @@ internal fun EditBookSheet(
       onAuthorChange = onAuthorChange,
       onSeriesChange = onSeriesChange,
       onPartChange = onPartChange,
-      onSearchMetadata = { showMetadataSearch = true },
       // the sheet of a server book stays until the server took the edit
       onSave = {
         if (!viewState.remote) {
@@ -161,7 +153,6 @@ private fun EditBookContent(
   onAuthorChange: (String) -> Unit,
   onSeriesChange: (String) -> Unit,
   onPartChange: (String) -> Unit,
-  onSearchMetadata: () -> Unit,
   onSave: () -> Unit,
   onCancel: () -> Unit,
 ) {
@@ -179,14 +170,6 @@ private fun EditBookContent(
   }
   var part by remember {
     mutableStateOf(TextFieldValue(viewState.part, selection = TextRange(viewState.part.length)))
-  }
-  LaunchedEffect(viewState.selectedMetadata) {
-    if (viewState.selectedMetadata != null) {
-      title = TextFieldValue(viewState.title)
-      author = TextFieldValue(viewState.author)
-      series = TextFieldValue(viewState.series)
-      part = TextFieldValue(viewState.part)
-    }
   }
   val onDone =
     KeyboardActions(
@@ -232,14 +215,6 @@ private fun EditBookContent(
       )
     }
     Spacer(Modifier.height(28.dp))
-    if (viewState.remote) {
-      TextButton(onClick = onSearchMetadata, enabled = !readOnly) {
-        Text(stringResource(StringsR.string.book_metadata_search))
-      }
-      if (viewState.selectedMetadata != null) {
-        Text(stringResource(StringsR.string.book_metadata_selected), style = MaterialTheme.typography.bodySmall)
-      }
-    }
     OutlinedTextField(
       value = title,
       onValueChange = {
@@ -349,10 +324,10 @@ private fun EditBookContent(
     }
     val error =
       when (viewState.serverResult) {
-        ServerEdit.NotAllowed -> StringsR.string.book_edit_server_not_allowed
-        ServerEdit.Unreachable,
-        ServerEdit.Failed -> StringsR.string.book_edit_server_failed
-        ServerEdit.Saved,
+        AudioSiloEdit.NotAllowed -> StringsR.string.book_edit_server_not_allowed
+        AudioSiloEdit.Unreachable,
+        AudioSiloEdit.Failed -> StringsR.string.book_edit_server_failed
+        AudioSiloEdit.Saved,
         null -> null
       }
     if (error != null) {
@@ -451,7 +426,6 @@ private fun EditBookPreview() {
         onAuthorChange = {},
         onSeriesChange = {},
         onPartChange = {},
-        onSearchMetadata = {},
         onSave = {},
         onCancel = {},
       )
@@ -469,18 +443,17 @@ private fun EditServerBookPreview() {
           EditBookState(
             title = "Interference",
             author = "Sue Burke",
-            bookId = BookId("abs://item/preview"),
+            bookId = BookId("silo://book/1/preview"),
             cover = null,
             series = "The Signal Saga",
             part = "2",
-            serverResult = ServerEdit.Failed,
+            serverResult = AudioSiloEdit.Failed,
           ),
         readOnly = false,
         onTitleChange = {},
         onAuthorChange = {},
         onSeriesChange = {},
         onPartChange = {},
-        onSearchMetadata = {},
         onSave = {},
         onCancel = {},
       )

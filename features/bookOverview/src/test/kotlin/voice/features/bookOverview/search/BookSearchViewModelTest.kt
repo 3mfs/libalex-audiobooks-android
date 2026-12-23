@@ -26,7 +26,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import voice.core.audiobookshelf.download.BookDownloadState
+import voice.core.audiosilo.AudioSiloDownloadState
 import voice.core.common.DispatcherProvider
 import voice.core.data.Book
 import voice.core.data.BookId
@@ -82,7 +82,7 @@ class BookSearchViewModelTest {
   private val currentBookStore = MemoryDataStore<BookId?>(null)
   private val lastResults = LastBookSearchResults()
   private val unavailable = MutableStateFlow<Set<BookId>>(emptySet())
-  private val downloads = MutableStateFlow<Map<BookId, BookDownloadState>>(emptyMap())
+  private val downloads = MutableStateFlow<Map<BookId, AudioSiloDownloadState>>(emptyMap())
   private val search =
     mockk<BookSearch> {
       coEvery { search(any()) } returns emptyList()
@@ -413,7 +413,7 @@ class BookSearchViewModelTest {
   @Test
   fun `results show downloads and books that are offline`() = runTest {
     unavailable.value = setOf(shining.id)
-    downloads.value = mapOf(carrie.id to BookDownloadState.Failed)
+    downloads.value = mapOf(carrie.id to AudioSiloDownloadState.Failed)
     val viewModel = viewModel()
 
     testState(viewModel) {
@@ -609,11 +609,11 @@ class BookSearchViewModelTest {
       playStateManager = PlayStateManager(),
       currentBookStore = CurrentBookStore(currentBookStore),
       lastResults = lastResults,
-      serverLibrary =
+      audioSiloLibrary =
         mockk {
           every { unavailableBooks } returns unavailable
         },
-      serverDownloads =
+      audioSiloDownloads =
         mockk {
           every { states } returns downloads
         },

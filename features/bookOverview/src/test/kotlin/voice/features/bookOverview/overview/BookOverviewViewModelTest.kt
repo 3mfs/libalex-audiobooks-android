@@ -46,15 +46,12 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.yield
 import voice.core.analytics.api.Analytics
-import voice.core.audiobookshelf.PickedLibrary
-import voice.core.audiobookshelf.ServerBookEdit
-import voice.core.audiobookshelf.ServerDownloads
-import voice.core.audiobookshelf.ServerEdit
-import voice.core.audiobookshelf.ServerLibrary
-import voice.core.audiobookshelf.download.BookDownloadState
+import voice.core.audiosilo.AudioSiloBookEdit
 import voice.core.audiosilo.AudioSiloDownloadState
 import voice.core.audiosilo.AudioSiloDownloads
+import voice.core.audiosilo.AudioSiloEdit
 import voice.core.audiosilo.AudioSiloLibrary
+import voice.core.audiosilo.AudioSiloPickedLibrary
 import voice.core.common.DispatcherProvider
 import voice.core.data.Book
 import voice.core.data.BookCategory
@@ -119,15 +116,11 @@ class BookOverviewViewModelTest {
     Dispatchers.resetMain()
   }
 
-  private val serverLibrary =
-    mockk<ServerLibrary>(relaxUnitFun = true) {
+  private val audioSiloLibrary =
+    mockk<AudioSiloLibrary>(relaxUnitFun = true) {
       every { syncing } returns MutableStateFlow(false)
       every { unavailableBooks } returns flowOf(emptySet())
       every { libraries } returns flowOf(emptyList())
-    }
-  private val serverDownloads =
-    mockk<ServerDownloads> {
-      every { states } returns flowOf(emptyMap())
     }
   // combine yields, and the test dispatcher's scheduler isn't the one runTest advances
   private val dispatcherProvider =
@@ -177,14 +170,7 @@ class BookOverviewViewModelTest {
           },
         kioskModeFeatureFlag = KioskModeFeatureFlag(MemoryFeatureFlag(false)),
         dispatcherProvider = dispatcherProvider,
-        serverLibrary = serverLibrary,
-        serverDownloads = serverDownloads,
-        audioSiloLibrary =
-          mockk<AudioSiloLibrary>(relaxUnitFun = true) {
-            every { syncing } returns MutableStateFlow(false)
-            every { unavailableBooks } returns flowOf(emptySet())
-            every { libraries } returns flowOf(emptyList())
-          },
+        audioSiloLibrary = audioSiloLibrary,
         audioSiloDownloads =
           mockk<AudioSiloDownloads>(relaxUnitFun = true) {
             every { states } returns flowOf(emptyMap<BookId, AudioSiloDownloadState>())
@@ -198,7 +184,7 @@ class BookOverviewViewModelTest {
         hiddenSourcesStore = HiddenSourcesStore(MemoryDataStore(emptySet())),
         bookHider = BookHider(mockk()),
         bookSelectionRequests = BookSelectionRequests(),
-        selectedBooksEditor = SelectedBooksEditor(mockk(), serverLibrary),
+        selectedBooksEditor = SelectedBooksEditor(mockk(), audioSiloLibrary),
         weekListening = weekListening(),
         supportCard = supportCard(),
         foldersRepository =
@@ -305,14 +291,7 @@ class BookOverviewViewModelTest {
           },
         kioskModeFeatureFlag = KioskModeFeatureFlag(MemoryFeatureFlag(true)),
         dispatcherProvider = dispatcherProvider,
-        serverLibrary = serverLibrary,
-        serverDownloads = serverDownloads,
-        audioSiloLibrary =
-          mockk<AudioSiloLibrary>(relaxUnitFun = true) {
-            every { syncing } returns MutableStateFlow(false)
-            every { unavailableBooks } returns flowOf(emptySet())
-            every { libraries } returns flowOf(emptyList())
-          },
+        audioSiloLibrary = audioSiloLibrary,
         audioSiloDownloads =
           mockk<AudioSiloDownloads>(relaxUnitFun = true) {
             every { states } returns flowOf(emptyMap<BookId, AudioSiloDownloadState>())
@@ -326,7 +305,7 @@ class BookOverviewViewModelTest {
         hiddenSourcesStore = HiddenSourcesStore(MemoryDataStore(emptySet())),
         bookHider = BookHider(mockk()),
         bookSelectionRequests = BookSelectionRequests(),
-        selectedBooksEditor = SelectedBooksEditor(mockk(), serverLibrary),
+        selectedBooksEditor = SelectedBooksEditor(mockk(), audioSiloLibrary),
         weekListening = weekListening(),
         supportCard = supportCard(),
         foldersRepository =
@@ -598,14 +577,8 @@ class BookOverviewViewModelTest {
         downloadStates =
           flowOf(
             mapOf(
-              downloaded.id to BookDownloadState.Downloaded(bytes = 2),
-              downloading.id to
-                BookDownloadState.Downloading(
-                  progress = 0.5F,
-                  downloadedBytes = 1,
-                  totalBytes = 2,
-                  waitingFor = null,
-                ),
+              downloaded.id to AudioSiloDownloadState.Downloaded,
+              downloading.id to AudioSiloDownloadState.Downloading(progress = 0.5F),
             ),
           ),
         showNotDownloadedBooksStore = store,
@@ -636,7 +609,7 @@ class BookOverviewViewModelTest {
 
   @Test
   fun `a library with server books waits for their downloads`() = runTest {
-    val downloadStates = MutableStateFlow<Map<BookId, BookDownloadState>?>(null)
+    val downloadStates = MutableStateFlow<Map<BookId, AudioSiloDownloadState>?>(null)
     val downloaded = book(time = 0, id = BookId("abs://item/downloaded"))
     val viewModel =
       viewModel(
@@ -652,7 +625,7 @@ class BookOverviewViewModelTest {
       .test {
         assertEquals(expected = BookOverviewViewState.Loading, actual = awaitItem())
 
-        downloadStates.value = mapOf(downloaded.id to BookDownloadState.Downloaded(bytes = 1))
+        downloadStates.value = mapOf(downloaded.id to AudioSiloDownloadState.Downloaded)
 
         val state = awaitItem()
         assertEquals(
@@ -689,8 +662,8 @@ class BookOverviewViewModelTest {
   fun `the continue listening card follows the download of its book`() = runTest {
     val current = book(id = BookId("abs://item/current"))
     val downloadStates =
-      MutableStateFlow<Map<BookId, BookDownloadState>>(
-        mapOf(current.id to BookDownloadState.Failed),
+      MutableStateFlow<Map<BookId, AudioSiloDownloadState>>(
+        mapOf(current.id to AudioSiloDownloadState.Failed),
       )
     val viewModel =
       viewModel(
@@ -707,7 +680,7 @@ class BookOverviewViewModelTest {
         assertEquals(expected = BookOverviewViewState.Loading, actual = awaitItem())
         assertEquals(expected = DownloadBadge.Failed, actual = awaitItem().hero?.value?.download)
 
-        downloadStates.value = mapOf(current.id to BookDownloadState.Downloaded(bytes = 1))
+        downloadStates.value = mapOf(current.id to AudioSiloDownloadState.Downloaded)
 
         assertEquals(expected = null, actual = awaitItem().hero?.value?.download)
       }
@@ -715,9 +688,9 @@ class BookOverviewViewModelTest {
 
   @Test
   fun `the download of another book leaves the continue listening card as it is`() = runTest {
-    val current = book(id = BookId("abs://item/current"))
-    val other = book(id = BookId("abs://item/other"))
-    val downloadStates = MutableStateFlow<Map<BookId, BookDownloadState>>(emptyMap())
+    val current = book(id = BookId("silo://book/1/current"))
+    val other = book(id = BookId("silo://book/1/other"))
+    val downloadStates = MutableStateFlow<Map<BookId, AudioSiloDownloadState>>(emptyMap())
     val viewModel =
       viewModel(
         books = listOf(current, other),
@@ -733,7 +706,7 @@ class BookOverviewViewModelTest {
         assertEquals(expected = BookOverviewViewState.Loading, actual = awaitItem())
         val hero = awaitItem().hero
 
-        downloadStates.value = mapOf(other.id to BookDownloadState.Downloaded(bytes = 1))
+        downloadStates.value = mapOf(other.id to AudioSiloDownloadState.Downloaded)
 
         val state = awaitItem()
         assertEquals(expected = 0, actual = state.notDownloadedBookCount)
@@ -937,12 +910,12 @@ class BookOverviewViewModelTest {
 
   @Test
   fun `a hidden source leaves the library`() = runTest {
-    every { serverLibrary.libraries } returns
-      flowOf(listOf(PickedLibrary("mine", "Mine"), PickedLibrary("kids", "Kids")))
-    val mine = serverBook(libraryId = "mine")
-    val kids = serverBook(libraryId = "kids")
-    val hiddenKids = serverBook(libraryId = "kids", hidden = true)
-    val kidsSource = LibrarySource.ServerLibrary("kids")
+    every { audioSiloLibrary.libraries } returns
+      flowOf(listOf(AudioSiloPickedLibrary(1L, "Mine"), AudioSiloPickedLibrary(2L, "Kids")))
+    val mine = serverBook(libraryId = "1")
+    val kids = serverBook(libraryId = "2")
+    val hiddenKids = serverBook(libraryId = "2", hidden = true)
+    val kidsSource = LibrarySource.ServerLibrary("2")
     val viewModel =
       viewModel(
         books = listOf(mine, kids, hiddenKids),
@@ -964,7 +937,7 @@ class BookOverviewViewModelTest {
           expected =
             listOf(
               LibrarySourceViewState(
-                LibrarySource.ServerLibrary("mine"),
+                LibrarySource.ServerLibrary("1"),
                 name = "Mine",
                 shown = true,
               ),
@@ -977,8 +950,8 @@ class BookOverviewViewModelTest {
 
   @Test
   fun `a single source has no chip`() = runTest {
-    every { serverLibrary.libraries } returns flowOf(listOf(PickedLibrary("mine", "Mine")))
-    val viewModel = viewModel(books = listOf(serverBook(libraryId = "mine")))
+    every { audioSiloLibrary.libraries } returns flowOf(listOf(AudioSiloPickedLibrary(1L, "Mine")))
+    val viewModel = viewModel(books = listOf(serverBook(libraryId = "1")))
 
     backgroundScope
       .launchStartedMolecule {
@@ -992,14 +965,14 @@ class BookOverviewViewModelTest {
 
   @Test
   fun `every source can be hidden`() = runTest {
-    every { serverLibrary.libraries } returns
-      flowOf(listOf(PickedLibrary("mine", "Mine"), PickedLibrary("kids", "Kids")))
+    every { audioSiloLibrary.libraries } returns
+      flowOf(listOf(AudioSiloPickedLibrary(1L, "Mine"), AudioSiloPickedLibrary(2L, "Kids")))
     val viewModel =
       viewModel(
-        books = listOf(serverBook(libraryId = "mine"), serverBook(libraryId = "kids")),
+        books = listOf(serverBook(libraryId = "1"), serverBook(libraryId = "2")),
         hiddenSourcesStore =
           MemoryDataStore(
-            setOf(LibrarySource.ServerLibrary("mine"), LibrarySource.ServerLibrary("kids")),
+            setOf(LibrarySource.ServerLibrary("1"), LibrarySource.ServerLibrary("2")),
           ),
       )
 
@@ -1017,8 +990,8 @@ class BookOverviewViewModelTest {
 
   @Test
   fun `a book from a removed library shows`() = runTest {
-    every { serverLibrary.libraries } returns
-      flowOf(listOf(PickedLibrary("mine", "Mine"), PickedLibrary("kids", "Kids")))
+    every { audioSiloLibrary.libraries } returns
+      flowOf(listOf(AudioSiloPickedLibrary(1L, "Mine"), AudioSiloPickedLibrary(2L, "Kids")))
     val removed = serverBook(libraryId = "removed")
     val viewModel =
       viewModel(
@@ -1041,9 +1014,9 @@ class BookOverviewViewModelTest {
 
   @Test
   fun `switching a source hides and shows it`() = runTest {
-    every { serverLibrary.libraries } returns
-      flowOf(listOf(PickedLibrary("mine", "Mine"), PickedLibrary("kids", "Kids")))
-    val kids = LibrarySource.ServerLibrary("kids")
+    every { audioSiloLibrary.libraries } returns
+      flowOf(listOf(AudioSiloPickedLibrary(1L, "Mine"), AudioSiloPickedLibrary(2L, "Kids")))
+    val kids = LibrarySource.ServerLibrary("2")
     val store = MemoryDataStore<Set<LibrarySource>>(emptySet())
     val viewModel = viewModel(hiddenSourcesStore = store)
 
@@ -1511,8 +1484,8 @@ class BookOverviewViewModelTest {
     runTest {
       val saved = serverBook("library").copyMetadata(author = "Old", series = "Saga", part = "2")
       val failed = serverBook("library")
-      coEvery { serverLibrary.updateBook(saved.id, any()) } returns ServerEdit.Saved
-      coEvery { serverLibrary.updateBook(failed.id, any()) } returns ServerEdit.Failed
+      coEvery { audioSiloLibrary.updateBook(saved.id, any()) } returns AudioSiloEdit.Saved
+      coEvery { audioSiloLibrary.updateBook(failed.id, any()) } returns AudioSiloEdit.Failed
       val repo = libraryRepo(saved, failed)
       val viewModel = viewModel(repo = repo)
       val state = viewModel.stateIn(backgroundScope)
@@ -1529,7 +1502,7 @@ class BookOverviewViewModelTest {
       state.first { it.selectionEdit?.saved == true }
 
       coVerify {
-        val _ = serverLibrary.updateBook(saved.id, ServerBookEdit(author = "New"))
+        val _ = audioSiloLibrary.updateBook(saved.id, AudioSiloBookEdit(author = "New"))
       }
       val edited = edits.single()
       assertEquals(expected = 1, actual = edited.count)
@@ -1539,10 +1512,10 @@ class BookOverviewViewModelTest {
       viewModel.onUndoEdit(edited)
 
       coVerify {
-        val _ = serverLibrary.updateBook(saved.id, ServerBookEdit(author = "Old"))
+        val _ = audioSiloLibrary.updateBook(saved.id, AudioSiloBookEdit(author = "Old"))
       }
       coVerify(exactly = 0) {
-        val _ = serverLibrary.updateBook(failed.id, ServerBookEdit(author = null))
+        val _ = audioSiloLibrary.updateBook(failed.id, AudioSiloBookEdit(author = null))
       }
     }
 
@@ -1551,7 +1524,7 @@ class BookOverviewViewModelTest {
     runTest {
       val first = serverBook("library")
       val second = serverBook("library")
-      coEvery { serverLibrary.updateBook(any(), any()) } returns ServerEdit.NotAllowed
+      coEvery { audioSiloLibrary.updateBook(any(), any()) } returns AudioSiloEdit.NotAllowed
       val viewModel = viewModel(repo = libraryRepo(first, second))
       val state = viewModel.stateIn(backgroundScope)
       val edits = mutableListOf<BooksEdited>()
@@ -1568,7 +1541,7 @@ class BookOverviewViewModelTest {
       assertEquals(expected = setOf(first.id, second.id), actual = edited.failed)
       assertEquals(expected = true, actual = edited.notAllowed)
       coVerify(exactly = 1) {
-        val _ = serverLibrary.updateBook(any(), any())
+        val _ = audioSiloLibrary.updateBook(any(), any())
       }
     }
 
@@ -1576,9 +1549,9 @@ class BookOverviewViewModelTest {
   fun `an undo that fails on the server selects the books it left, with no undo of its own`() =
     runTest {
       val book = serverBook("library")
-      coEvery { serverLibrary.updateBook(book.id, any()) } returns
-        ServerEdit.Saved andThen
-        ServerEdit.Failed
+      coEvery { audioSiloLibrary.updateBook(book.id, any()) } returns
+        AudioSiloEdit.Saved andThen
+        AudioSiloEdit.Failed
       val viewModel = viewModel(repo = libraryRepo(book))
       val state = viewModel.stateIn(backgroundScope)
       val edits = mutableListOf<BooksEdited>()
@@ -1662,7 +1635,7 @@ class BookOverviewViewModelTest {
   fun `the undo of a server book sends what the server had, not a local edit`() = runTest {
     val serverBook = serverBook("library").copyMetadata(author = "Server")
     val book = serverBook.copy(custom = serverBook.custom.copy(author = "Local"))
-    coEvery { serverLibrary.updateBook(book.id, any()) } returns ServerEdit.Saved
+    coEvery { audioSiloLibrary.updateBook(book.id, any()) } returns AudioSiloEdit.Saved
     val repo = libraryRepo(book)
     val viewModel = viewModel(repo = repo)
     val state = viewModel.stateIn(backgroundScope)
@@ -1678,14 +1651,14 @@ class BookOverviewViewModelTest {
     viewModel.onUndoEdit(edits.single())
 
     coVerify {
-      val _ = serverLibrary.updateBook(book.id, ServerBookEdit(author = "Server"))
+      val _ = audioSiloLibrary.updateBook(book.id, AudioSiloBookEdit(author = "Server"))
     }
   }
 
   @Test
   fun `a series for server books keeps their part`() = runTest {
     val book = serverBook("library").copyMetadata(series = null, part = "3")
-    coEvery { serverLibrary.updateBook(book.id, any()) } returns ServerEdit.Saved
+    coEvery { audioSiloLibrary.updateBook(book.id, any()) } returns AudioSiloEdit.Saved
     val repo = libraryRepo(book)
     val viewModel = viewModel(repo = repo)
     val state = viewModel.stateIn(backgroundScope)
@@ -1701,11 +1674,11 @@ class BookOverviewViewModelTest {
     viewModel.onUndoEdit(edits.single())
 
     coVerify {
-      val _ = serverLibrary.updateBook(book.id, ServerBookEdit(series = "Saga", part = "3"))
+      val _ = audioSiloLibrary.updateBook(book.id, AudioSiloBookEdit(series = "Saga", part = "3"))
     }
     // the server has no "follow the files", so the undo takes the series off
     coVerify {
-      val _ = serverLibrary.updateBook(book.id, ServerBookEdit(series = "", part = "3"))
+      val _ = audioSiloLibrary.updateBook(book.id, AudioSiloBookEdit(series = "", part = "3"))
     }
   }
 
@@ -1991,7 +1964,7 @@ class BookOverviewViewModelTest {
     showHiddenBooksStore: DataStore<Boolean> = MemoryDataStore(false),
     libraryGroupingStore: DataStore<LibraryGrouping> = MemoryDataStore(LibraryGrouping.Series),
     showNotDownloadedBooksStore: DataStore<Boolean> = MemoryDataStore(true),
-    downloadStates: Flow<Map<BookId, BookDownloadState>> = flowOf(emptyMap()),
+    downloadStates: Flow<Map<BookId, AudioSiloDownloadState>> = flowOf(emptyMap()),
     hiddenSourcesStore: DataStore<Set<LibrarySource>> = MemoryDataStore(emptySet()),
     repo: BookRepository = mockk {
       every { flow() } returns MutableStateFlow(books)
@@ -2022,20 +1995,10 @@ class BookOverviewViewModelTest {
         },
       kioskModeFeatureFlag = KioskModeFeatureFlag(MemoryFeatureFlag(false)),
       dispatcherProvider = dispatcherProvider,
-      serverLibrary = serverLibrary,
-      serverDownloads =
-        mockk {
-          every { states } returns downloadStates
-        },
-      audioSiloLibrary =
-        mockk<AudioSiloLibrary>(relaxUnitFun = true) {
-          every { syncing } returns MutableStateFlow(false)
-          every { unavailableBooks } returns flowOf(emptySet())
-          every { libraries } returns flowOf(emptyList())
-        },
+      audioSiloLibrary = audioSiloLibrary,
       audioSiloDownloads =
         mockk<AudioSiloDownloads>(relaxUnitFun = true) {
-          every { states } returns flowOf(emptyMap<BookId, AudioSiloDownloadState>())
+          every { states } returns downloadStates
         },
       audiobookFolders = audiobookFolders,
       emptyLibraryTracker = emptyLibraryTracker,
@@ -2046,7 +2009,7 @@ class BookOverviewViewModelTest {
       hiddenSourcesStore = HiddenSourcesStore(hiddenSourcesStore),
       bookHider = BookHider(repo),
       bookSelectionRequests = bookSelectionRequests,
-      selectedBooksEditor = SelectedBooksEditor(repo, serverLibrary),
+      selectedBooksEditor = SelectedBooksEditor(repo, audioSiloLibrary),
       weekListening = weekListening(listenedThisWeek),
       supportCard = supportCard,
       foldersRepository =

@@ -126,3 +126,60 @@ internal data class AudioSiloProgressPutRequest(
   @SerialName("playback_speed") val playbackSpeed: Double,
   @SerialName("updated_at") val updatedAt: String,
 )
+
+@Serializable
+internal data class AudioSiloBookmarksPage(
+  val bookmarks: List<AudioSiloBookmark> = emptyList(),
+  @SerialName("next_cursor") val nextCursor: String? = null,
+)
+
+@Serializable
+internal data class AudioSiloBookmark(
+  val id: Long,
+  @SerialName("library_id") val libraryId: Long,
+  val path: String,
+  val position: Double = 0.0,
+  val note: String = "",
+  val label: String = "",
+  @SerialName("created_at") val createdAt: String = "",
+)
+
+@Serializable
+internal data class AudioSiloAddBookmarkRequest(
+  val position: Double,
+  val label: String,
+  val note: String = "",
+  @SerialName("client_id") val clientId: String,
+)
+
+@Serializable
+internal data class AudioSiloEditBookmarkRequest(
+  val label: String? = null,
+  val note: String? = null,
+)
+
+@Serializable
+internal data class AudioSiloAdminEditBookRequest(
+  val set: Map<String, String> = emptyMap(),
+)
+
+@Serializable
+internal data class AudioSiloListeningSyncRequest(
+  @SerialName("device_id") val deviceId: String,
+  @SerialName("sent_at") val sentAt: String,
+  val events: List<AudioSiloListeningSyncEvent>,
+)
+
+@Serializable
+internal data class AudioSiloListeningSyncEvent(
+  val id: String,
+  val kind: String = "listen",
+  @SerialName("library_id") val libraryId: Long,
+  val path: String,
+  @SerialName("from_pos") val fromPos: Double,
+  @SerialName("to_pos") val toPos: Double,
+  val duration: Double,
+  @SerialName("playback_speed") val playbackSpeed: Double,
+  @SerialName("started_at") val startedAt: String,
+  @SerialName("ended_at") val endedAt: String,
+)

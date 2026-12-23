@@ -50,7 +50,6 @@ fun AddContent(origin: Origin) {
     onHelpAnswer = viewModel::onHelpAnswer,
     onOpenLibriVox = viewModel::openLibriVox,
     onHelpSurvey = viewModel::openHelpSurvey,
-    onConnectAudiobookshelf = viewModel::connectAudiobookshelf,
     onConnectAudioSilo = viewModel::connectAudioSilo,
   )
 }

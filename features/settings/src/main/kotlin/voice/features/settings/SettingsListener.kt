@@ -48,8 +48,6 @@ interface SettingsListener {
 
   fun openFolderPicker()
 
-  fun openAudiobookshelf()
-
   fun openAudioSilo()
 
   fun onAppVersionClick()
@@ -100,8 +98,6 @@ interface SettingsListener {
         override fun toggleAnalytics() {}
 
         override fun openFolderPicker() {}
-
-        override fun openAudiobookshelf() {}
 
         override fun openAudioSilo() {}
 

@@ -1,7 +1,6 @@
 package voice.features.bookOverview.editBook
 
-import voice.core.audiobookshelf.ServerEdit
-import voice.core.audiobookshelf.ServerMetadata
+import voice.core.audiosilo.AudioSiloEdit
 import voice.core.data.BookId
 import voice.core.data.isRemote
 
@@ -13,11 +12,7 @@ internal data class EditBookState(
   val series: String = "",
   val part: String = "",
   val saving: Boolean = false,
-  val serverResult: ServerEdit? = null,
-  val selectedMetadata: ServerMetadata? = null,
-  val searchingMetadata: Boolean = false,
-  val metadataResults: List<ServerMetadata>? = null,
-  val metadataSearchFailed: Boolean = false,
+  val serverResult: AudioSiloEdit? = null,
   val allSeries: List<NameSuggestion> = emptyList(),
   val initialTitle: String = title,
   val initialAuthor: String = author,

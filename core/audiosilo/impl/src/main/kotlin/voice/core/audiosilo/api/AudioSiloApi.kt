@@ -1,8 +1,11 @@
 package voice.core.audiosilo.api
 
+import okhttp3.RequestBody
 import retrofit2.Response
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
@@ -39,5 +42,48 @@ internal interface AudioSiloApi {
     @Path("id") libraryId: Long,
     @Query("path") path: String,
     @Body body: AudioSiloProgressPutRequest,
+  ): Response<Unit>
+
+  @GET("api/v1/me/bookmarks")
+  suspend fun allBookmarks(
+    @Query("limit") limit: Int = 200,
+    @Query("cursor") cursor: String? = null,
+  ): AudioSiloBookmarksPage
+
+  @POST("api/v1/libraries/{id}/bookmarks")
+  suspend fun addBookmark(
+    @Path("id") libraryId: Long,
+    @Query("path") path: String,
+    @Body body: AudioSiloAddBookmarkRequest,
+  ): Response<AudioSiloBookmark>
+
+  @PATCH("api/v1/bookmarks/{id}")
+  suspend fun editBookmark(
+    @Path("id") bookmarkId: Long,
+    @Body body: AudioSiloEditBookmarkRequest,
+  ): Response<AudioSiloBookmark>
+
+  @DELETE("api/v1/bookmarks/{id}")
+  suspend fun deleteBookmark(
+    @Path("id") bookmarkId: Long,
+  ): Response<Unit>
+
+  @PATCH("api/v1/admin/libraries/{id}/book")
+  suspend fun adminEditBook(
+    @Path("id") libraryId: Long,
+    @Query("path") path: String,
+    @Body body: AudioSiloAdminEditBookRequest,
+  ): Response<Unit>
+
+  @PUT("api/v1/admin/libraries/{id}/cover")
+  suspend fun adminSetCover(
+    @Path("id") libraryId: Long,
+    @Query("path") path: String,
+    @Body image: RequestBody,
+  ): Response<Unit>
+
+  @POST("api/v1/me/listening/sync")
+  suspend fun syncListening(
+    @Body body: AudioSiloListeningSyncRequest,
   ): Response<Unit>
 }

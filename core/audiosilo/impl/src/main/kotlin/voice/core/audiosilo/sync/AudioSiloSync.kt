@@ -25,6 +25,7 @@ import voice.core.audiosilo.account.AudioSiloAccountData
 import voice.core.audiosilo.account.AudioSiloAccountStore
 import voice.core.audiosilo.api.AudioSiloApi
 import voice.core.audiosilo.api.AudioSiloBook
+import voice.core.audiosilo.api.AudioSiloBookmark
 import voice.core.audiosilo.api.AudioSiloChaptersResponse
 import voice.core.audiosilo.audioSiloBookId
 import voice.core.audiosilo.audioSiloChapterId
@@ -54,6 +55,7 @@ internal class AudioSiloSync(
   private val contentRepo: BookContentRepo,
   private val chapterRepo: ChapterRepo,
   private val progressSync: AudioSiloProgressSync,
+  private val bookmarkSync: AudioSiloBookmarkSync,
   dispatcherProvider: DispatcherProvider,
 ) {
 
@@ -132,6 +134,22 @@ internal class AudioSiloSync(
     if (progress != null) {
       val _ = progressSync.syncAll(account, progress)
     }
+
+    val bookmarks = runCatching { fetchAllBookmarks(api) }.getOrNull()
+    if (bookmarks != null) {
+      bookmarkSync.sync(account, bookmarks, syncedBooks)
+    }
+  }
+
+  private suspend fun fetchAllBookmarks(api: AudioSiloApi): List<AudioSiloBookmark> {
+    val result = mutableListOf<AudioSiloBookmark>()
+    var cursor: String? = null
+    do {
+      val page = api.allBookmarks(limit = 200, cursor = cursor)
+      result.addAll(page.bookmarks)
+      cursor = page.nextCursor?.takeIf { it.isNotEmpty() }
+    } while (cursor != null)
+    return result
   }
 
   private suspend fun fetchAllBooks(
