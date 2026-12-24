@@ -30,8 +30,10 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
+import kotlin.time.Duration
 import voice.core.strings.R as StringsR
 import voice.core.ui.R as UiR
+import voice.core.ui.skipIconRes
 
 @Composable
 internal fun PlayButton(
@@ -61,6 +63,7 @@ internal fun PlayButton(
 @Composable
 internal fun SkipButton(
   forward: Boolean,
+  amount: Duration,
   size: Dp,
   images: WidgetImages,
   onClick: Action,
@@ -69,7 +72,7 @@ internal fun SkipButton(
   ShapeButton(
     shape = WidgetShape.Circle,
     size = size,
-    icon = if (forward) UiR.drawable.ic_forward_media else UiR.drawable.ic_replay,
+    icon = skipIconRes(forward, amount.inWholeSeconds),
     contentDescription =
       LocalContext.current.getString(
         if (forward) StringsR.string.playback_action_fast_forward

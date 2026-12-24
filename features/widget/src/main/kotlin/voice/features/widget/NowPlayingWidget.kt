@@ -521,6 +521,7 @@ private fun Controls(
     if (skips >= 1) {
       SkipButton(
         forward = false,
+        amount = book.rewindAmount,
         size = buttonSize * SKIP_BUTTON_SCALE,
         images = images,
         onClick = actions.rewind(),
@@ -537,6 +538,7 @@ private fun Controls(
       Spacer(GlanceModifier.width(gap))
       SkipButton(
         forward = true,
+        amount = book.seekTime,
         size = buttonSize * SKIP_BUTTON_SCALE,
         images = images,
         onClick = actions.fastForward(),

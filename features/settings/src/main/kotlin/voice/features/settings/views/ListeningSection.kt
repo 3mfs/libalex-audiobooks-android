@@ -82,6 +82,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import voice.core.strings.R as StringsR
 import voice.core.ui.R as UiR
+import voice.core.ui.skipIconRes
 import voice.core.ui.ShapedIcon
 import voice.core.ui.rememberAnimationClock
 import voice.features.settings.AUTO_REWIND_RANGE
@@ -361,6 +362,7 @@ private fun SkipIllustration(amount: Duration) {
   ) {
     MiniSkipButton(
       forward = false,
+      amount = amount,
       nudge = { nudge.value },
       bursts = bursts,
       onBurstFinish = { bursts = bursts - it },
@@ -380,6 +382,7 @@ private fun SkipIllustration(amount: Duration) {
     }
     MiniSkipButton(
       forward = true,
+      amount = amount,
       nudge = { nudge.value },
       bursts = bursts,
       onBurstFinish = { bursts = bursts - it },
@@ -390,6 +393,7 @@ private fun SkipIllustration(amount: Duration) {
 @Composable
 private fun MiniSkipButton(
   forward: Boolean,
+  amount: Duration,
   nudge: () -> Float,
   bursts: List<SkipBurst>,
   onBurstFinish: (SkipBurst) -> Unit,
@@ -405,9 +409,8 @@ private fun MiniSkipButton(
         modifier =
           Modifier.size(20.dp).graphicsLayer {
             rotationZ = nudge() * if (forward) 40F else -40F
-            scaleX = if (forward) -1F else 1F
           },
-        painter = painterResource(UiR.drawable.ic_replay),
+        painter = painterResource(skipIconRes(forward, amount.inWholeSeconds)),
         contentDescription = null,
         tint = MaterialTheme.colorScheme.onSecondary,
       )

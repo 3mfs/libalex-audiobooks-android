@@ -125,6 +125,7 @@ internal fun ListSeriesRow(
           Spacer(Modifier.height(10.dp))
           SeriesProgress(
             progress = series.progress,
+            durations = series.durations,
             trackColor = progressTrackColor(selected),
             modifier = Modifier.fillMaxWidth(),
           )
@@ -179,6 +180,7 @@ internal fun GridSeries(
       Spacer(Modifier.height(8.dp))
       SeriesProgress(
         progress = series.progress,
+        durations = series.durations,
         trackColor = progressTrackColor(selected),
         modifier = Modifier.fillMaxWidth(),
       )
@@ -207,32 +209,87 @@ private fun SeriesProgress(
   progress: List<Float>,
   trackColor: Color,
   modifier: Modifier = Modifier,
+  durations: List<Long> = emptyList(),
 ) {
   val color = ProgressIndicatorDefaults.linearColor
-  val average = progress.average().toFloat()
+  val weights =
+    if (durations.size == progress.size && durations.sum() > 0L) {
+      durations.map { it.toFloat() }
+    } else {
+      List(progress.size) { 1F }
+    }
+  val totalWeight = weights.sum().coerceAtLeast(1F)
+  val average =
+    progress.indices.sumOf { (progress[it] * weights[it]).toDouble() }.toFloat() / totalWeight
   Canvas(
     modifier.height(4.dp).progressSemantics(average),
   ) {
     val gap = SEGMENT_GAP.toPx()
-    val fits = (size.width - gap * (progress.size - 1)) / progress.size >= MIN_SEGMENT_WIDTH.toPx()
+    val available = (size.width - gap * (progress.size - 1)).coerceAtLeast(0F)
+    val minSegmentPx = size.height
+    val fits = progress.isNotEmpty() && available >= progress.size * minSegmentPx
     // a series with many books is too long for segments
     val segments = if (fits) progress else listOf(average)
-    val width = (size.width - gap * (segments.size - 1)) / segments.size
+    val segmentWidths =
+      if (fits) {
+        distributeSegmentWidths(weights, available, minSegmentPx)
+      } else {
+        listOf(size.width)
+      }
     val radius = CornerRadius(size.height / 2)
     scale(scaleX = if (layoutDirection == LayoutDirection.Rtl) -1F else 1F, scaleY = 1F) {
+      var left = 0F
       segments.forEachIndexed { index, segment ->
-        val left = index * (width + gap)
+        val width = segmentWidths[index]
         drawRoundRect(trackColor, Offset(left, 0F), Size(width, size.height), radius)
         clipRect(left = left, right = left + width * segment) {
           drawRoundRect(color, Offset(left, 0F), Size(width, size.height), radius)
         }
+        left += width + gap
       }
     }
   }
 }
 
+private fun distributeSegmentWidths(
+  weights: List<Float>,
+  available: Float,
+  minWidth: Float,
+): List<Float> {
+  val result = FloatArray(weights.size)
+  val fixed = BooleanArray(weights.size)
+  var remainingWidth = available
+  while (true) {
+    var remainingWeight = 0F
+    for (i in weights.indices) {
+      if (!fixed[i]) remainingWeight += weights[i]
+    }
+    if (remainingWeight <= 0F) break
+    var clampedAny = false
+    for (i in weights.indices) {
+      if (!fixed[i]) {
+        val share = remainingWidth * (weights[i] / remainingWeight)
+        if (share < minWidth) {
+          result[i] = minWidth
+          fixed[i] = true
+          remainingWidth = (remainingWidth - minWidth).coerceAtLeast(0F)
+          clampedAny = true
+        }
+      }
+    }
+    if (!clampedAny) {
+      for (i in weights.indices) {
+        if (!fixed[i]) {
+          result[i] = remainingWidth * (weights[i] / remainingWeight)
+        }
+      }
+      break
+    }
+  }
+  return result.toList()
+}
+
 private val SEGMENT_GAP = 4.dp
-private val MIN_SEGMENT_WIDTH = 8.dp
 
 // flies as the series and not as its front book, which can be on the Continue listening card at the
 // same time

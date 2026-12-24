@@ -65,6 +65,8 @@ internal data class NowPlayingBook(
   val playing: Boolean,
   val finished: Boolean,
   val sleepTimerEnd: SleepTimerEnd?,
+  val seekTime: Duration = 30.seconds,
+  val rewindAmount: Duration = 10.seconds,
 )
 
 /** When a running sleep timer stops playback, rounded to the minute as the widgets show minutes. */
@@ -112,6 +114,8 @@ internal fun nowPlayingBook(
   playing: Boolean,
   sleepTimer: SleepTimerState,
   now: Instant,
+  seekTime: Duration = 30.seconds,
+  rewindAmount: Duration = 10.seconds,
 ): NowPlayingBook {
   val chapterCount = book.chapters.sumOf { it.chapterMarks.count() }
   val chapterNumber =
@@ -135,6 +139,8 @@ internal fun nowPlayingBook(
     playing = playing,
     finished = !playing && book.finished(),
     sleepTimerEnd = sleepTimerEnd(sleepTimer, playing, book, now),
+    seekTime = seekTime,
+    rewindAmount = rewindAmount,
   )
 }
 

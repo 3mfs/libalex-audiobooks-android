@@ -51,6 +51,8 @@ internal class Series(
     if (it.category == BookCategory.FINISHED) 1F else it.progress()
   }
 
+  val durations: List<Long> = allBooks.map { it.duration.coerceAtLeast(1L) }
+
   val hidden: Boolean = books.all { it.custom.hidden }
 }
 

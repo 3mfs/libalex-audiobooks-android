@@ -14,7 +14,10 @@ import kotlinx.coroutines.test.runTest
 import voice.core.data.Book
 import voice.core.data.BookId
 import voice.core.data.store.CurrentBookStore
+import kotlin.time.Duration.Companion.seconds
+import voice.core.playback.AutoRewindAmountStore
 import voice.core.playback.LastPlaybackSpeedStore
+import voice.core.playback.SeekTimeStore
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.sleeptimer.SleepTimerState
 import voice.core.ui.CoverColorsStore
@@ -88,6 +91,8 @@ class WidgetDataTest {
       currentBookResolver = lazy { mockk { coEvery { book(bookId) } returns null } },
       currentBookStore = CurrentBookStore(MemoryDataStore(bookId)),
       lastPlaybackSpeedStore = LastPlaybackSpeedStore(MemoryDataStore(1F)),
+      seekTimeStore = SeekTimeStore(MemoryDataStore(30.seconds)),
+      autoRewindAmountStore = AutoRewindAmountStore(MemoryDataStore(10.seconds)),
       playStateManager = playStateManager,
       sleepTimer = mockk { every { state } returns MutableStateFlow(SleepTimerState.Disabled) },
       themeColorSchemeStore =

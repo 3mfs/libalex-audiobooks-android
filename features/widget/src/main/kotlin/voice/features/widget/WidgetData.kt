@@ -29,7 +29,9 @@ import voice.core.data.repo.BookRepository
 import voice.core.data.repo.CustomMetadataRepo
 import voice.core.data.store.CurrentBookStore
 import voice.core.playback.CurrentBookResolver
+import voice.core.playback.AutoRewindAmountStore
 import voice.core.playback.LastPlaybackSpeedStore
+import voice.core.playback.SeekTimeStore
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.playback.withDefaultSpeed
 import voice.core.sleeptimer.SleepTimer
@@ -50,6 +52,8 @@ class WidgetData(
   private val currentBookResolver: Lazy<CurrentBookResolver>,
   private val currentBookStore: CurrentBookStore,
   private val lastPlaybackSpeedStore: LastPlaybackSpeedStore,
+  private val seekTimeStore: SeekTimeStore,
+  private val autoRewindAmountStore: AutoRewindAmountStore,
   private val playStateManager: PlayStateManager,
   private val sleepTimer: SleepTimer,
   private val themeColorSchemeStore: ThemeColorSchemeStore,
@@ -103,14 +107,23 @@ class WidgetData(
 
   internal val nowPlaying: Flow<NowPlayingModel> =
     combine(
-        currentBook,
-        playing,
-        sleepTimer.state,
+        combine(currentBook, playing, sleepTimer.state, ::Triple),
+        combine(seekTimeStore.data, autoRewindAmountStore.data, ::Pair),
         colorSettings,
         libraryEmpty(),
-      ) { book, playing, sleepTimerState, colorSettings, libraryEmpty ->
+      ) { (book, playing, sleepTimerState), (seekTime, rewindAmount), colorSettings, libraryEmpty ->
         NowPlayingModel(
-          book = book?.let { nowPlayingBook(it, playing, sleepTimerState, Clock.System.now()) },
+          book =
+            book?.let {
+              nowPlayingBook(
+                book = it,
+                playing = playing,
+                sleepTimer = sleepTimerState,
+                now = Clock.System.now(),
+                seekTime = seekTime,
+                rewindAmount = rewindAmount,
+              )
+            },
           libraryEmpty = libraryEmpty,
           colorSettings = colorSettings,
         )
